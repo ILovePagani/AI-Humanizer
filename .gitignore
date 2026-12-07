@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+research/data/
+research/nltk_data/
+research/*.csv
+.claude/settings.local.json
