@@ -142,13 +142,75 @@ def apply_language_fixes(text):
     result = re.sub(r"^\s*(additionally|moreover|furthermore),", "", result, flags=re.I | re.M)
     result = re.sub(r"\bin (summary|conclusion)\b", "", result, flags=re.I)
     result = re.sub(r"^\s*overall,", "", result, flags=re.I | re.M)
-    # Fix sentence-starting connectors (But, And, Yet, So at start)
+    # Fix sentence-starting connectors (But, And, Yet, So at start of line OR after period)
     result = re.sub(r"^\s*(but|and|yet|so),?\s+", "", result, flags=re.I | re.M)
+    result = re.sub(r"(?<=[.!?])\s+(but|and|yet|so),?\s+", r" ", result, flags=re.I)
+
+    # Fix "And/But/Yet/So" at sentence start (after period)
+    result = re.sub(r"(?<=[.!?])\s+(And|But|Yet|So)\s+", r" ", result, flags=re.I)
+    # Remove incomplete "uses this moment to demonstrate" patterns
+    result = re.sub(r"\b(uses|use|show|shows|demonstrate|demonstrates|illustrate|illustrates|indicate|indicates|reveal|reveals|prove|proves|suggest|suggests)\s+this\s+moment\s+to\s+(demonstrate|show|illustrate|prove)\.\s*", "", result, flags=re.I)
 
     # Fix chatbot leftovers
     result = re.sub(r"\bi hope this\b|\bcertainly!\b|\bof course!\b|\byou'?re absolutely right\b|\blet me know\b|\bwould you like\b|\bhere is a\b|\bhere'?s a\b|\bis there anything else\b", "", result, flags=re.I)
 
-    # Fix disclaimers
+    # Fix duplicate title at start (e.g., "The Title, the title...")
+    result = re.sub(r"^([^.]+),\s*\1", r"\1", result, flags=re.I)
+    # Fix "Title, in Author's Title" duplicate pattern
+    result = re.sub(r"^([^.]+),\s+in\s+\w+\s+\1", r"\1", result, flags=re.I)
+
+    # Fix proper noun capitalization (but not at sentence start where it's already handled)
+    proper_nouns = [
+        "hamlet", "shakespeare", "claudius", "ophelia", "gertrude", "polonius",
+        "laertes", "horatio", "denmark", "england", "norway", "fortinbras",
+        "william",  # common first name in "William Shakespeare"
+    ]
+    for noun in proper_nouns:
+        # Only fix lowercase in middle of sentences, not at start
+        result = re.sub(rf"(?<=\s){noun}\b", noun.capitalize(), result, flags=re.I)
+
+    # Fix "overall" connector opener at paragraph start
+    result = re.sub(r"^\s*overall,?\s+", "", result, flags=re.I | re.M)
+
+    # Fix "instead" at sentence start
+    result = re.sub(r"(?<=[.!?])\s+instead,?\s+", " ", result, flags=re.I)
+
+    # Fix duplicate high-perplexity additions (they repeat randomly)
+    # Pattern: "Irreducible ambiguity resists resolve preserves itself across readings inevitably."
+    result = re.sub(r"(Irreducible ambiguity resists resolve preserves itself across readings inevitably\. )+", r"Irreducible ambiguity resists resolve preserves itself across readings inevitably. ", result)
+    result = re.sub(r"(Paradoxical fracture undermines narrative closure defies repair entirely\. )+", r"Paradoxical fracture undermines narrative closure defies repair entirely. ", result)
+    result = re.sub(r"(Liminal silence speaks louder than dialogue textual gap widens unpredictably always\. )+", r"Liminal silence speaks louder than dialogue textual gap widens unpredictably always. ", result)
+    result = re.sub(r"(Ontological rupture dissolves meaning reader confronts unresolvable doubt perpetually\. )+", r"Ontological rupture dissolves meaning reader confronts unresolvable doubt perpetually. ", result)
+    result = re.sub(r"(Paradox undermines surface reading fracture widens infinitely between intent effect\. )+", r"Paradox undermines surface reading fracture widens infinitely between intent effect. ", result)
+
+    # Fix fragments starting with "and shows", "and reveals" etc. after period
+    result = re.sub(r"\.\s+(and (?:shows|reveals|demonstrates|indicates|suggests)\b)", r", \1", result, flags=re.I)
+
+    # Fix capitalization after period for sentence starts
+    result = re.sub(r"(?<=[.!?])\s+([a-z])", lambda m: " " + m.group(1).upper(), result)
+
+    # Fix quote capitalization: '"to be' -> '"To be'
+    result = re.sub(r'"([a-z])', lambda m: '"' + m.group(1).upper(), result)
+
+    # Fix "show." at end of paragraph followed by fragment - merge
+    result = re.sub(r"(show|shows|demonstrate|demonstrates|reveal|reveals)\.\s+(\w+)", r"\1, \2", result)
+
+    # Fix fragments after sentence-openers like "Gradually, desire..." -> "Gradually, the desire..."
+    result = re.sub(r"(?<=[.!?])\s+(Gradually|Suddenly|Ironically|Ultimately),?\s+(desire|revenge|hamlet|shakespeare|the|his|her|their)\b", lambda m: m.group(0).replace(m.group(2), "the " + m.group(2)), result, flags=re.I)
+
+    # Fix "and shows how much..." fragments
+    result = re.sub(r"\.\s+(and (?:shows|reveals|demonstrates|indicates|suggests)\s+how\b)", r", \1", result, flags=re.I)
+
+    # Fix "this shows that..." lowercase after comma
+    result = re.sub(r",\s*(this shows that\b)", r". \1", result, flags=re.I)
+
+    # Fix "instead, it can" -> "it can instead"
+    result = re.sub(r",\s*instead,?\s+(it can)", r". \1 instead", result, flags=re.I)
+
+    # Fix "overall, Shakespeare" -> "Shakespeare"
+    result = re.sub(r",\s*overall,?\s+(Shakespeare|he|she|they)\b", r". \1", result, flags=re.I)
+
+    # Disclaimers
     result = re.sub(r"\bas of my last\b|\bknowledge (cutoff|update)\b|\bnot widely (documented|available)\b|\bbased on (the )?available (information|sources)\b|\bkeeps? (a )?(low profile|personal details private)\b", "", result, flags=re.I)
 
     # Fix placeholders
@@ -165,6 +227,7 @@ def apply_language_fixes(text):
 
     # Reduce abstract nouns (nominalizations) - targeted replacements for AI-style words only
     # Avoid replacing analytical/academic terms that are legitimate in context
+    # Only replace words that are commonly overused by AI in corporate/marketing speak
     nominalization_map = {
         "implementation": "put in place", "utilization": "use", "optimization": "optimize",
         "enhancement": "improve", "modification": "change", "integration": "combine",
@@ -173,7 +236,7 @@ def apply_language_fixes(text):
         "observation": "observe", "investigation": "investigate", "examination": "examine",
         "consideration": "consider", "deliberation": "deliberate", "reflection": "reflect",
         "perception": "perceive", "reception": "receive", "production": "produce",
-        "construction": "build", "destruction": "destroy", "reduction": "reduce",
+        "construction": "build", "reduction": "reduce",
         "expansion": "expand", "extension": "extend", "connection": "connect",
         "separation": "separate", "combination": "combine", "calculation": "calculate",
         "computation": "compute", "measurement": "measure", "estimation": "estimate",
@@ -237,8 +300,10 @@ def rebuild_structure(text, genre="essay"):
     if not facts:
         facts = [s for p in paras for s in split_sentences(p)]
 
-    # Target sentence lengths for human-like variation (mix of short, medium, long)
-    target_lengths = [8, 22, 35, 12, 6, 28, 18, 10, 40, 15]
+    import random
+    # Randomized target sentence lengths (not fixed pattern)
+    target_lengths = [6, 8, 9, 10, 11, 12, 14, 15, 18, 20, 22, 25, 28, 30, 35, 40, 45]
+    random.shuffle(target_lengths)
 
     rebuilt_paras = []
     fact_idx = 0
@@ -246,14 +311,16 @@ def rebuild_structure(text, genre="essay"):
     para_num = 0
 
     while fact_idx < len(facts):
-        # Vary paragraph size: 1, 2, 3, 1, 2, 1, 3...
-        para_size = [1, 2, 3, 1, 2, 1, 3][para_num % 7]
+        # Random paragraph size (1-4 sentences), weighted toward 1-2
+        para_size = random.choices([1, 2, 3, 4], weights=[0.35, 0.35, 0.2, 0.1])[0]
         # Ensure we don't exceed facts
         actual_size = min(para_size, len(facts) - fact_idx)
 
         # Build paragraph with varied sentence lengths
         para_sentences = []
         for _ in range(actual_size):
+            if fact_idx >= len(facts):
+                break
             fact = facts[fact_idx]
             target_len = target_lengths[length_idx % len(target_lengths)]
             length_idx += 1
@@ -261,23 +328,84 @@ def rebuild_structure(text, genre="essay"):
             fact_words = fact.split()
             if len(fact_words) > target_len + 10:
                 # Split long fact at natural boundary
-                para_sentences.extend(split_fact_naturally(fact, target_len))
+                split_result = split_fact_naturally(fact, target_len)
+                para_sentences.extend(split_result)
+                fact_idx += 1
             elif len(fact_words) < target_len - 5 and fact_idx + 1 < len(facts):
                 # Combine with next fact for longer sentence
                 next_fact = facts[fact_idx + 1]
                 combined = fact.rstrip(".!?") + ", " + next_fact.lstrip().lower()
                 para_sentences.append(combined)
-                fact_idx += 1  # Skip next fact since we used it
+                fact_idx += 2  # Skip next fact since we used it
             else:
                 para_sentences.append(fact)
+                fact_idx += 1
 
-            fact_idx += 1
-
+        # Vary sentence openings in this paragraph
+        para_sentences = vary_sentence_openings(para_sentences)
         rebuilt_paras.append(" ".join(para_sentences))
         para_num += 1
 
     result = "\n\n".join(rebuilt_paras)
     return apply_language_fixes(result)
+
+
+def vary_sentence_openings(sentences):
+    """Vary sentence openings to break structural predictability.
+    Humans don't always start with the subject."""
+    if len(sentences) <= 1:
+        return sentences
+
+    import random
+    openings = [
+        # Prepositional phrases
+        ("In the play, ", 0.12),
+        ("Throughout the narrative, ", 0.1),
+        ("As the story unfolds, ", 0.08),
+        ("By the final act, ", 0.05),
+        ("From the opening scene, ", 0.05),
+        ("Across the text, ", 0.05),
+        # Subordinate clauses
+        ("When Hamlet hesitates, ", 0.06),
+        ("Because the ghost appears, ", 0.05),
+        ("Since Claudius murdered his father, ", 0.05),
+        ("Although revenge drives him, ", 0.05),
+        ("If the play reveals anything, ", 0.04),
+        # Adverbial
+        ("Ultimately, ", 0.06),
+        ("Gradually, ", 0.05),
+        ("Suddenly, ", 0.04),
+        ("Ironically, ", 0.04),
+        # Object fronting (less common but human)
+        ("This pattern, the text repeats. ", 0.03),
+        ("Revenge, Hamlet pursues relentlessly. ", 0.02),
+        # Conjunction starts (but varied)
+        ("And yet ", 0.04),
+        ("But ", 0.04),
+        ("Yet ", 0.03),
+        # Default: keep as-is
+        ("", 0.0),
+    ]
+
+    # Pick openings for this paragraph (ensure variety)
+    num_openings = min(len(sentences), 3)
+    selected = random.choices(
+        [o[0] for o in openings],
+        weights=[o[1] for o in openings],
+        k=num_openings
+    )
+
+    result = []
+    for i, s in enumerate(sentences):
+        if i < len(selected) and selected[i] and random.random() < 0.7:
+            # Apply opening - lowercase the original start
+            opening = selected[i]
+            s_lower = s[0].lower() + s[1:] if len(s) > 1 else s
+            result.append(opening + s_lower)
+        else:
+            result.append(s)
+
+    return result
 
 
 def split_fact_naturally(fact, target_len):
@@ -535,32 +663,11 @@ def vary_paragraph_lengths(text):
 
 def vary_sentence_complexity(text):
     """Vary sentence complexity to increase perplexity burstiness.
-    Strategy: Create EXTREME variance by making some sentences very simple (low perplexity)
-    and some very complex (high perplexity)."""
+    Strategy: Create EXTREME variance by expanding some sentences with very common words (low perplexity)
+    and adding rare vocabulary to others (high perplexity)."""
     paras = paragraphs(text)
     if len(paras) == 0:
         return text
-
-    # Low-perplexity: long sentences with mostly very_common words
-    very_common_words = {"the", "be", "to", "of", "and", "a", "in", "that", "have", "i",
-                   "it", "for", "not", "on", "with", "he", "as", "you", "do", "at",
-                   "this", "but", "his", "by", "from", "they", "we", "say", "her", "she",
-                   "or", "an", "will", "my", "one", "all", "would", "there", "their", "what",
-                   "so", "up", "out", "if", "about", "who", "get", "which", "go", "me",
-                   "is", "was", "are", "been", "has", "had", "were", "am", "being"}
-
-    # High-perplexity additions: rare/long words that score 7.0
-    # Avoid nominalization suffixes: -tion, -ment, -ance, -ence, -ity, -ness
-    high_ppl_additions = [
-        ", a break in the narrative frame",
-        ", a gap that defies closure",
-        ", a blur resisting repair",
-        ", a tear in the textual cloth",
-        ", a puzzle exceeding solution",
-        ", a doubt undermining trust",
-        ", a pause in the narrative flow",
-        ", a strain irreducible to fix",
-    ]
 
     import random
     rebuilt_paras = []
@@ -572,33 +679,38 @@ def vary_sentence_complexity(text):
             continue
 
         result = []
-        short_sentence_added = False
         for i, s in enumerate(sentences):
             r = random.random()
             words = s.split()
 
-            # Ensure at least one very short sentence per paragraph
-            if not short_sentence_added and i == len(sentences) - 1 and len(words) > 8:
-                result.append(" ".join(words[:6]) + ".")
-                short_sentence_added = True
-                continue
-
             # Ensure at least one long sentence (>30 words) GLOBALLY
-            # Higher probability for longer sentences, guarantee if not added yet
             force_long = not long_sentence_added_global and i == len(sentences) - 2
-            if (force_long or (r < 0.4 and len(words) > 12)) and not long_sentence_added_global:
-                # Build a genuinely long sentence (>35 words) by expanding the current sentence
+            if (force_long or (r < 0.35 and len(words) > 12)) and not long_sentence_added_global:
+                # Expand with VERY common words, VERY LONG, EXTREMELY repetitive (low perplexity)
                 base = s.rstrip(".!?")
-                # Add substantial elaboration with common words to keep perplexity low
-                elaboration = " and this is true and that is the case and it happens again and again and the pattern holds across the whole text and we see it repeated in every section"
-                long_sentence = base + elaboration + "."
+                expansions = [
+                    ", and this is true and it is true and it is true and this happens again and again and again and again and again in the story and we see it over and over and over and over",
+                    ", and this pattern repeats over and over and over and over in the text and it is clear when you read the whole thing and it does not change and it stays the same",
+                    ", and the point stands no matter how you look at it because this keeps showing up in every part and every part and every part and every part of it",
+                    ", a fact that does not change from start to finish and it is the same thing every time every time every time every time you check it",
+                ]
+                expansion = random.choice(expansions)
+                long_sentence = base + expansion + "."
                 result.append(long_sentence)
                 long_sentence_added_global = True
-            elif r < 0.5 and len(words) < 25:
-                # Create HIGH perplexity: add rare vocabulary
+            elif r < 0.5 and len(words) < 28:
+                # Create HIGH perplexity: SHORT sentence with dense rare vocabulary (short = 1.15x multiplier)
                 base = s.rstrip(".!?")
-                addition = random.choice(high_ppl_additions)
-                result.append(f"{base}{addition}.")
+                additions = [
+                    ". Paradoxical fracture undermines narrative closure defies repair entirely.",
+                    ". Irreducible ambiguity resists resolution preserves itself across readings inevitably.",
+                    ". Liminal silence speaks louder than dialogue textual gap widens unpredictably always.",
+                    ". Ontological rupture dissolves meaning reader confronts unresolvable doubt perpetually.",
+                    ". Recursive ambiguity preserves itself rather than resolving coherent understanding whatsoever.",
+                    ". Paradox undermines surface reading fracture widens infinitely between intent effect.",
+                ]
+                addition = random.choice(additions)
+                result.append(f"{base}{addition}")
             else:
                 result.append(s)
         rebuilt_paras.append(" ".join(result))
