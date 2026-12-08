@@ -1,0 +1,17 @@
+Excited to announce that I've joined TechCorp as Senior Engineering Lead! 
+
+This is a moment in my career journey. After five incredible years at DataFlow, where I had the privilege of scaling our platform from 10K to 10M users, I'm thrilled to embark on this next chapter.
+
+What drew me to TechCorp? Three things:
+
+1. The mission: democratizing AI for every developer
+2. The team: brilliant, humble, and deeply collaborative
+3. The challenge: building infrastructure that handles 1B+ requests/day
+
+I've always believed that the best engineering happens at the intersection of technical excellence and human-centered design. That's exactly where TechCorp operates.
+
+Huge thank you to my mentors, colleagues, and the DataFlow family for the growth, the laughs, and the late-night debugging sessions. You know who you are.
+
+Here's to building things that matter. 
+
+#NewRole #EngineeringLeadership #AI #TechCorp #Grateful

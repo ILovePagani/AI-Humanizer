@@ -1,0 +1,29 @@
+The most underrated skill in tech: writing.
+
+Not documentation. Not comments. Writing as thinking.
+
+Every major decision I've seen go sideways started with unclear writing. The spec that meandered. The RFC that buried the lead. The postmortem that blamed "miscommunication."
+
+Clear writing forces clear thinking. You cannot write clearly about a fuzzy concept. The act of writing exposes the gaps.
+
+This is why Amazon's 6-page memo culture works. PowerPoint hides weak thinking behind bullets. Narrative exposes it.
+
+Practical tips:
+
+ Write the decision first, then the rationale. If you can't state it in one sentence, you don't understand it.
+
+ Use the "so what?" test. Every paragraph should answer it.
+
+ Delete the first paragraph. It's usually throat-clearing.
+
+ Read aloud. Your ear catches what your eye misses.
+
+ Get a reader, not a reviewer. "Does this make sense?" beats "Any typos?"
+
+Writing isn't a soft skill. It's a leverage skill. One clear doc aligns 50 people. One fuzzy Slack thread spawns 50 interpretations.
+
+Invest in your writing. It compounds.
+
+What's the best piece of writing advice you've received? 
+
+#TechWriting #talk #DecisionMaking #EngineeringCulture

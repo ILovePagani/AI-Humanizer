@@ -1,0 +1,17 @@
+Building in Public: The Strategy Nobody Talks About
+
+"Build in public" has become a clich. Share metrics. Post screenshots. Celebrate wins. The performative version is noise. The strategic version is a lever.
+
+Done right, building in public does three things simultaneously:
+
+1. Accountability without announce-the-goal theater. You don't tweet "I'll launch in 30 days." You tweet "Day 12: wrestled with the auth flow. Here's what broke." The commitment is implicit. The progress is visible.
+
+2. Distribution before launch. Every update is a touchpoint. Followers become beta users. Beta users become advocates. Advocates become your launch day amplification. No cold start.
+
+3. Signal filtering. The market tells you what resonates. The post about your pricing dilemma gets 10x the engagement of your tech stack deep-dive. That's data. Listen.
+the trap is performing for the audience instead of serving the customer. Metrics that impress peers (lines of code, tools adopted) often differ from metrics that drive revenue (activation, retention, expand).
+
+The discipline: share the work, not the ego. Show the messy middle. Admit when you're wrong. Answer every question. The trust compounds.
+when launch day comes, you don't announce. You invite. The audience is already there.
+
+What's the last thing you shared that felt vulnerable, not polished?

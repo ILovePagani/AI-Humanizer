@@ -1,0 +1,92 @@
+{
+  "input": "academic_4",
+  "output": "academic_4_humanized.txt",
+  "genre": "essay",
+  "intensity": "standard",
+  "timestamp": "2026-12-08T16:15:09.519964",
+  "measure": {
+    "metrics": {
+      "words": 188,
+      "sentences": 10,
+      "paragraphs": 1,
+      "sent_len_mean": 18.8,
+      "sent_len_cv": 0.35824379235069653,
+      "short_sent_pct": 10.0,
+      "long_sent_pct": 10.0,
+      "avg_word_len": 6.175531914893617,
+      "importance_per1k": 0.0,
+      "nominalizations_per1k": 79.7872340425532,
+      "triplets_per1k": 0.0,
+      "connector_open_per100": 0.0,
+      "ppl_mean": 40.6586840006527,
+      "ppl_stdev": 6.224630725748974,
+      "ppl_cv": 0.15309474171985127
+    },
+    "checks": [
+      {
+        "check": "Sentence length varies",
+        "value": 0.35824379235069653,
+        "target": ">= 0.33 (SD / mean)",
+        "pass": true
+      },
+      {
+        "check": "Some very short sentences",
+        "value": 10.0,
+        "target": ">= 3% of sentences at 8 words or fewer",
+        "pass": true
+      },
+      {
+        "check": "Some long sentences",
+        "value": 10.0,
+        "target": ">= 7% of sentences at 30 words or more",
+        "pass": true
+      },
+      {
+        "check": "Plain words",
+        "value": 6.175531914893617,
+        "target": "<= 5.5 letters per word",
+        "pass": false
+      },
+      {
+        "check": "Few abstract nouns",
+        "value": 79.7872340425532,
+        "target": "<= 55 per 1,000 words",
+        "pass": false
+      },
+      {
+        "check": "Few importance words",
+        "value": 0.0,
+        "target": "<= 6 per 1,000 words",
+        "pass": true
+      },
+      {
+        "check": "Few connector openers",
+        "value": 0.0,
+        "target": "<= 10 per 100 sentences",
+        "pass": true
+      },
+      {
+        "check": "Few lists of three",
+        "value": 0.0,
+        "target": "<= 8 per 1,000 words",
+        "pass": true
+      },
+      {
+        "check": "Perplexity burstiness",
+        "value": 0.15309474171985127,
+        "target": ">= 0.15 (perplexity CV across sentences)",
+        "pass": true
+      },
+      {
+        "check": "Perplexity in range",
+        "value": 40.6586840006527,
+        "target": "20-80 (mean perplexity, not too low/high)",
+        "pass": true
+      }
+    ],
+    "passed": 8,
+    "of": 10,
+    "verdict": true
+  },
+  "audit_flags": []
+}

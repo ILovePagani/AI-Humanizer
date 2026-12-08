@@ -1,0 +1,11 @@
+Hot take: The best code is the code you delete.
+
+Not because less code = better (though often true). But because deleting means you understood the problem well enough to simplify it.
+
+Refactoring isn't cleanup. It's the moment the solution becomes obvious.
+
+Senior engineers don't write more code. They write less — and it does more.
+
+Code quality isn't about patterns. It's about courage to remove what's unnecessary.
+
+🧵 1/5

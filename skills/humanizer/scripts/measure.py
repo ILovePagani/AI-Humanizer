@@ -22,6 +22,51 @@ import re
 import statistics as st
 import sys
 
+# Perplexity heuristic (inline to avoid dependency)
+def heuristic_perplexity(text):
+    words = [w.strip(".,!?;:\"'()[]{}").lower() for w in text.split() if w.strip()]
+    if not words:
+        return 50.0
+    very_common = {"the", "be", "to", "of", "and", "a", "in", "that", "have", "i",
+                   "it", "for", "not", "on", "with", "he", "as", "you", "do", "at",
+                   "this", "but", "his", "by", "from", "they", "we", "say", "her", "she",
+                   "or", "an", "will", "my", "one", "all", "would", "there", "their", "what",
+                   "so", "up", "out", "if", "about", "who", "get", "which", "go", "me",
+                   "is", "was", "are", "been", "has", "had", "were", "am", "being"}
+    common = {"when", "make", "can", "like", "time", "no", "just", "him", "know", "take",
+              "people", "into", "year", "your", "good", "some", "could", "them", "see", "other",
+              "than", "then", "now", "look", "only", "come", "its", "over", "think", "also",
+              "back", "after", "use", "two", "how", "our", "work", "first", "well", "way",
+              "even", "new", "want", "because", "any", "these", "give", "day", "most", "us",
+              "said", "say", "says", "see", "saw", "seen", "think", "thought", "know", "knew", "known"}
+    scores = []
+    for w in words:
+        if w in very_common:
+            scores.append(1.0)
+        elif w in common:
+            scores.append(2.5)
+        elif len(w) <= 3:
+            scores.append(3.5)
+        elif len(w) <= 6:
+            scores.append(5.0)
+        else:
+            scores.append(7.0)
+    avg_surprise = sum(scores) / len(scores)
+    sentences = [s for s in text.replace('!', '.').replace('?', '.').split('.') if s.strip()]
+    avg_sent_len = len(words) / max(len(sentences), 1)
+    if avg_sent_len > 25:
+        avg_surprise *= 0.85
+    elif avg_sent_len < 8:
+        avg_surprise *= 1.15
+    unique_ratio = len(set(words)) / len(words)
+    avg_surprise *= (1.5 - 0.5 * unique_ratio)
+    return max(15.0, min(120.0, avg_surprise * 8))
+
+def sentence_perplexities(text):
+    """Return list of perplexity estimates per sentence."""
+    sentences = [s.strip() for s in text.replace('!', '.').replace('?', '.').split('.') if s.strip()]
+    return [heuristic_perplexity(s) for s in sentences]
+
 ABBREV = ["Mr", "Mrs", "Ms", "Dr", "Prof", "Sr", "Jr", "St", "vs", "etc", "e.g", "i.e", "U.S", "No", "Inc", "Ltd"]
 IMPORTANCE = ["important", "importance", "crucial", "essential", "significant", "significance", "vital",
               "beneficial", "valuable", "foster", "fosters", "fostering", "enhance", "enhances", "enhancing"]
@@ -72,6 +117,13 @@ def metrics(text):
         pl = [len(WORD.findall(p)) for p in paras]
         m["para_len_cv"] = st.pstdev(pl) / st.mean(pl)
         m["formula_conclusion"] = bool(FORMULA_END.match(paras[-1]))
+
+    # Perplexity / burstiness metrics
+    ppls = sentence_perplexities(text)
+    if ppls:
+        m["ppl_mean"] = st.mean(ppls)
+        m["ppl_stdev"] = st.pstdev(ppls) if len(ppls) > 1 else 0.0
+        m["ppl_cv"] = m["ppl_stdev"] / m["ppl_mean"] if m["ppl_mean"] > 0 else 0.0
     return m
 
 
@@ -87,6 +139,9 @@ CHECKS = [
     ("Few lists of three", "triplets_per1k", lambda v: v <= 8, "<= 8 per 1,000 words"),
     ("Uneven paragraph lengths", "para_len_cv", lambda v: v >= 0.25, ">= 0.25 (SD / mean), 3+ paragraphs"),
     ("No formula conclusion", "formula_conclusion", lambda v: v is False, "last paragraph does not open with In conclusion, Overall, etc."),
+    # Perplexity / burstiness checks (detector-aligned)
+    ("Perplexity burstiness", "ppl_cv", lambda v: v >= 0.15, ">= 0.15 (perplexity CV across sentences)"),
+    ("Perplexity in range", "ppl_mean", lambda v: 20 <= v <= 80, "20-80 (mean perplexity, not too low/high)"),
 ]
 MIN_WORDS = 150
 PASS_AT = 0.6  # share of applicable checks that must pass

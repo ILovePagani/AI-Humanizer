@@ -1,0 +1,9 @@
+Social media platforms have fundamentally altered public discourse. The algorithmic amplification of outrage, the collapse of context, and the incentivization of performance over substance have created an environment where nuance cannot survive. This essay argues that platform architecture, not user behavior, is the primary driver of discourse degradation.
+
+First, engagement-based ranking systems prioritize emotional arousal over accuracy. Content that provokes anger or fear spreads faster than content that informs. This is not a bug. It is a feature of the business model. Furthermore, the speed of viral spread exceeds the speed of fact-checking. By the time a correction surfaces, the false narrative has already solidified.
+
+Moreover, the compression of complex ideas into character limits and sound bites strips away qualification and evidence. Nuance requires space. Twitter's original 140-character constraint, while expanded, established a culture of brevity that persists across platforms. Additionally, the reply structure encourages dunking over dialogue. The format rewards the clever takedown, not the thoughtful response.
+
+However, users are not blameless. We choose what to share. We curate our feeds. We engage with outrage because it validates our priors. But platform design exploits these tendencies deliberately. The infinite scroll, the notification dopamine loop, the gamification of social metrics — these are engineered choices.
+
+In conclusion, fixing discourse requires structural intervention. Algorithmic transparency, chronological feed options, friction for viral sharing, and breaking the engagement-revenue link are necessary steps. The public square should not be optimized for time on site. It should be optimized for understanding.

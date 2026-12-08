@@ -1,0 +1,108 @@
+{
+  "input": "blog_3",
+  "output": "blog_3_humanized.txt",
+  "genre": "essay",
+  "intensity": "standard",
+  "timestamp": "2026-12-08T16:15:10.871105",
+  "measure": {
+    "metrics": {
+      "words": 213,
+      "sentences": 36,
+      "paragraphs": 8,
+      "sent_len_mean": 5.916666666666667,
+      "sent_len_cv": 0.6452795036031158,
+      "short_sent_pct": 77.77777777777777,
+      "long_sent_pct": 0.0,
+      "avg_word_len": 5.295774647887324,
+      "importance_per1k": 0.0,
+      "nominalizations_per1k": 46.948356807511736,
+      "triplets_per1k": 4.694835680751174,
+      "connector_open_per100": 0.0,
+      "para_len_cv": 0.4383830313342757,
+      "formula_conclusion": false,
+      "ppl_mean": 37.90681138640451,
+      "ppl_stdev": 11.116457365850732,
+      "ppl_cv": 0.29325751650632664
+    },
+    "checks": [
+      {
+        "check": "Sentence length varies",
+        "value": 0.6452795036031158,
+        "target": ">= 0.33 (SD / mean)",
+        "pass": true
+      },
+      {
+        "check": "Some very short sentences",
+        "value": 77.77777777777777,
+        "target": ">= 3% of sentences at 8 words or fewer",
+        "pass": true
+      },
+      {
+        "check": "Some long sentences",
+        "value": 0.0,
+        "target": ">= 7% of sentences at 30 words or more",
+        "pass": false
+      },
+      {
+        "check": "Plain words",
+        "value": 5.295774647887324,
+        "target": "<= 5.5 letters per word",
+        "pass": true
+      },
+      {
+        "check": "Few abstract nouns",
+        "value": 46.948356807511736,
+        "target": "<= 55 per 1,000 words",
+        "pass": true
+      },
+      {
+        "check": "Few importance words",
+        "value": 0.0,
+        "target": "<= 6 per 1,000 words",
+        "pass": true
+      },
+      {
+        "check": "Few connector openers",
+        "value": 0.0,
+        "target": "<= 10 per 100 sentences",
+        "pass": true
+      },
+      {
+        "check": "Few lists of three",
+        "value": 4.694835680751174,
+        "target": "<= 8 per 1,000 words",
+        "pass": true
+      },
+      {
+        "check": "Uneven paragraph lengths",
+        "value": 0.4383830313342757,
+        "target": ">= 0.25 (SD / mean), 3+ paragraphs",
+        "pass": true
+      },
+      {
+        "check": "No formula conclusion",
+        "value": false,
+        "target": "last paragraph does not open with In conclusion, Overall, etc.",
+        "pass": true
+      },
+      {
+        "check": "Perplexity burstiness",
+        "value": 0.29325751650632664,
+        "target": ">= 0.15 (perplexity CV across sentences)",
+        "pass": true
+      },
+      {
+        "check": "Perplexity in range",
+        "value": 37.90681138640451,
+        "target": "20-80 (mean perplexity, not too low/high)",
+        "pass": true
+      }
+    ],
+    "passed": 11,
+    "of": 12,
+    "verdict": true
+  },
+  "audit_flags": [
+    "line 9: [possible triplet, keep only if the count is real] not your manager, your parents, or LinkedIn"
+  ]
+}

@@ -1,0 +1,108 @@
+{
+  "input": "hamlet_test",
+  "output": "hamlet_test_humanized.txt",
+  "genre": "essay",
+  "intensity": "standard",
+  "timestamp": "2026-12-08T16:15:16.862726",
+  "measure": {
+    "metrics": {
+      "words": 197,
+      "sentences": 13,
+      "paragraphs": 7,
+      "sent_len_mean": 15.153846153846153,
+      "sent_len_cv": 0.7195599331966233,
+      "short_sent_pct": 30.76923076923077,
+      "long_sent_pct": 7.6923076923076925,
+      "avg_word_len": 5.147208121827411,
+      "importance_per1k": 0.0,
+      "nominalizations_per1k": 45.68527918781726,
+      "triplets_per1k": 5.0761421319796955,
+      "connector_open_per100": 0.0,
+      "para_len_cv": 0.5680291503237412,
+      "formula_conclusion": false,
+      "ppl_mean": 36.74460664500843,
+      "ppl_stdev": 7.936062236811134,
+      "ppl_cv": 0.2159789683825397
+    },
+    "checks": [
+      {
+        "check": "Sentence length varies",
+        "value": 0.7195599331966233,
+        "target": ">= 0.33 (SD / mean)",
+        "pass": true
+      },
+      {
+        "check": "Some very short sentences",
+        "value": 30.76923076923077,
+        "target": ">= 3% of sentences at 8 words or fewer",
+        "pass": true
+      },
+      {
+        "check": "Some long sentences",
+        "value": 7.6923076923076925,
+        "target": ">= 7% of sentences at 30 words or more",
+        "pass": true
+      },
+      {
+        "check": "Plain words",
+        "value": 5.147208121827411,
+        "target": "<= 5.5 letters per word",
+        "pass": true
+      },
+      {
+        "check": "Few abstract nouns",
+        "value": 45.68527918781726,
+        "target": "<= 55 per 1,000 words",
+        "pass": true
+      },
+      {
+        "check": "Few importance words",
+        "value": 0.0,
+        "target": "<= 6 per 1,000 words",
+        "pass": true
+      },
+      {
+        "check": "Few connector openers",
+        "value": 0.0,
+        "target": "<= 10 per 100 sentences",
+        "pass": true
+      },
+      {
+        "check": "Few lists of three",
+        "value": 5.0761421319796955,
+        "target": "<= 8 per 1,000 words",
+        "pass": true
+      },
+      {
+        "check": "Uneven paragraph lengths",
+        "value": 0.5680291503237412,
+        "target": ">= 0.25 (SD / mean), 3+ paragraphs",
+        "pass": true
+      },
+      {
+        "check": "No formula conclusion",
+        "value": false,
+        "target": "last paragraph does not open with In conclusion, Overall, etc.",
+        "pass": true
+      },
+      {
+        "check": "Perplexity burstiness",
+        "value": 0.2159789683825397,
+        "target": ">= 0.15 (perplexity CV across sentences)",
+        "pass": true
+      },
+      {
+        "check": "Perplexity in range",
+        "value": 36.74460664500843,
+        "target": "20-80 (mean perplexity, not too low/high)",
+        "pass": true
+      }
+    ],
+    "passed": 12,
+    "of": 12,
+    "verdict": true
+  },
+  "audit_flags": [
+    "line 11: [possible triplet, keep only if the count is real] sanity and madness, performance and authenticity"
+  ]
+}

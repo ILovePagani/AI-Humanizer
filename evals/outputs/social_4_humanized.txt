@@ -1,0 +1,21 @@
+Leadership isn't about having all the answers. It's about creating the conditions for your team to find them.
+
+After 15 years leading engineering teams, I've learned that the most impactful thing a manager can do is get out of the way strategically.
+
+What does that look like in practice?
+
+ Clear context, not prescriptive solutions. Share the "why" and the constraints. Trust the team with the "how."
+
+ Psychological safety as infrastructure. Not a buzzword. A prerequisite. If people fear speaking up, you lose the best ideas.
+
+ Feedback loops over status updates. Weekly 1:1s that are actually about the person, not the project. The project has Jira. The person has you.
+
+ Celebrate the learnings, not just the launches. A failed experiment that taught the team something is worth more than a lucky win.
+
+The teams that ship consistently aren't the ones with the smartest individuals. They're the ones where smart individuals feel safe being wrong together.
+
+Your job isn't to be the smartest person in the room. It's to build a room where the smartest ideas win.
+
+What's one thing a manager did that made you better? Drop it below 
+
+#EngineeringLeadership #Management #TeamCulture #PsychologicalSafety #Leadership

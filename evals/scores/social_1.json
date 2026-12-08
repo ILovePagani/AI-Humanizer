@@ -1,0 +1,110 @@
+{
+  "input": "social_1",
+  "output": "social_1_humanized.txt",
+  "genre": "essay",
+  "intensity": "standard",
+  "timestamp": "2026-12-08T16:15:17.174527",
+  "measure": {
+    "metrics": {
+      "words": 139,
+      "sentences": 17,
+      "paragraphs": 10,
+      "sent_len_mean": 8.176470588235293,
+      "sent_len_cv": 0.8821681183291702,
+      "short_sent_pct": 70.58823529411765,
+      "long_sent_pct": 0.0,
+      "avg_word_len": 5.330935251798561,
+      "importance_per1k": 0.0,
+      "nominalizations_per1k": 14.388489208633093,
+      "triplets_per1k": 21.58273381294964,
+      "connector_open_per100": 0.0,
+      "para_len_cv": 0.7132468581700204,
+      "formula_conclusion": false,
+      "ppl_mean": 35.50209641707499,
+      "ppl_stdev": 11.740760600417133,
+      "ppl_cv": 0.3307061211959959
+    },
+    "checks": [
+      {
+        "check": "Sentence length varies",
+        "value": 0.8821681183291702,
+        "target": ">= 0.33 (SD / mean)",
+        "pass": true
+      },
+      {
+        "check": "Some very short sentences",
+        "value": 70.58823529411765,
+        "target": ">= 3% of sentences at 8 words or fewer",
+        "pass": true
+      },
+      {
+        "check": "Some long sentences",
+        "value": 0.0,
+        "target": ">= 7% of sentences at 30 words or more",
+        "pass": false
+      },
+      {
+        "check": "Plain words",
+        "value": 5.330935251798561,
+        "target": "<= 5.5 letters per word",
+        "pass": true
+      },
+      {
+        "check": "Few abstract nouns",
+        "value": 14.388489208633093,
+        "target": "<= 55 per 1,000 words",
+        "pass": true
+      },
+      {
+        "check": "Few importance words",
+        "value": 0.0,
+        "target": "<= 6 per 1,000 words",
+        "pass": true
+      },
+      {
+        "check": "Few connector openers",
+        "value": 0.0,
+        "target": "<= 10 per 100 sentences",
+        "pass": true
+      },
+      {
+        "check": "Few lists of three",
+        "value": 21.58273381294964,
+        "target": "<= 8 per 1,000 words",
+        "pass": false
+      },
+      {
+        "check": "Uneven paragraph lengths",
+        "value": 0.7132468581700204,
+        "target": ">= 0.25 (SD / mean), 3+ paragraphs",
+        "pass": true
+      },
+      {
+        "check": "No formula conclusion",
+        "value": false,
+        "target": "last paragraph does not open with In conclusion, Overall, etc.",
+        "pass": true
+      },
+      {
+        "check": "Perplexity burstiness",
+        "value": 0.3307061211959959,
+        "target": ">= 0.15 (perplexity CV across sentences)",
+        "pass": true
+      },
+      {
+        "check": "Perplexity in range",
+        "value": 35.50209641707499,
+        "target": "20-80 (mean perplexity, not too low/high)",
+        "pass": true
+      }
+    ],
+    "passed": 10,
+    "of": 12,
+    "verdict": null
+  },
+  "audit_flags": [
+    "line 8: [possible triplet, keep only if the count is real] brilliant, humble, and deeply collaborative",
+    "line 13: [possible triplet, keep only if the count is real] to my mentors, colleagues, and the DataFlow family",
+    "line 13: [possible triplet, keep only if the count is real] for the growth, the laughs, and the late"
+  ]
+}

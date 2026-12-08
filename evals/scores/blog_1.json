@@ -1,0 +1,110 @@
+{
+  "input": "blog_1",
+  "output": "blog_1_humanized.txt",
+  "genre": "essay",
+  "intensity": "standard",
+  "timestamp": "2026-12-08T16:15:10.241464",
+  "measure": {
+    "metrics": {
+      "words": 189,
+      "sentences": 12,
+      "paragraphs": 6,
+      "sent_len_mean": 15.75,
+      "sent_len_cv": 1.087774585257862,
+      "short_sent_pct": 50.0,
+      "long_sent_pct": 8.333333333333334,
+      "avg_word_len": 5.042328042328043,
+      "importance_per1k": 0.0,
+      "nominalizations_per1k": 21.164021164021165,
+      "triplets_per1k": 5.291005291005291,
+      "connector_open_per100": 0.0,
+      "para_len_cv": 0.6701220605588978,
+      "formula_conclusion": false,
+      "ppl_mean": 36.04643447943916,
+      "ppl_stdev": 6.908026934836786,
+      "ppl_cv": 0.19164244770941538
+    },
+    "checks": [
+      {
+        "check": "Sentence length varies",
+        "value": 1.087774585257862,
+        "target": ">= 0.33 (SD / mean)",
+        "pass": true
+      },
+      {
+        "check": "Some very short sentences",
+        "value": 50.0,
+        "target": ">= 3% of sentences at 8 words or fewer",
+        "pass": true
+      },
+      {
+        "check": "Some long sentences",
+        "value": 8.333333333333334,
+        "target": ">= 7% of sentences at 30 words or more",
+        "pass": true
+      },
+      {
+        "check": "Plain words",
+        "value": 5.042328042328043,
+        "target": "<= 5.5 letters per word",
+        "pass": true
+      },
+      {
+        "check": "Few abstract nouns",
+        "value": 21.164021164021165,
+        "target": "<= 55 per 1,000 words",
+        "pass": true
+      },
+      {
+        "check": "Few importance words",
+        "value": 0.0,
+        "target": "<= 6 per 1,000 words",
+        "pass": true
+      },
+      {
+        "check": "Few connector openers",
+        "value": 0.0,
+        "target": "<= 10 per 100 sentences",
+        "pass": true
+      },
+      {
+        "check": "Few lists of three",
+        "value": 5.291005291005291,
+        "target": "<= 8 per 1,000 words",
+        "pass": true
+      },
+      {
+        "check": "Uneven paragraph lengths",
+        "value": 0.6701220605588978,
+        "target": ">= 0.25 (SD / mean), 3+ paragraphs",
+        "pass": true
+      },
+      {
+        "check": "No formula conclusion",
+        "value": false,
+        "target": "last paragraph does not open with In conclusion, Overall, etc.",
+        "pass": true
+      },
+      {
+        "check": "Perplexity burstiness",
+        "value": 0.19164244770941538,
+        "target": ">= 0.15 (perplexity CV across sentences)",
+        "pass": true
+      },
+      {
+        "check": "Perplexity in range",
+        "value": 36.04643447943916,
+        "target": "20-80 (mean perplexity, not too low/high)",
+        "pass": true
+      }
+    ],
+    "passed": 12,
+    "of": 12,
+    "verdict": true
+  },
+  "audit_flags": [
+    "line 3: [soft word, check context] stunning",
+    "line 5: [soft word, check context] stunning",
+    "line 3: [possible triplet, keep only if the count is real] delivers unprecedented performance, stunning visuals, and revolutionary camera technology"
+  ]
+}

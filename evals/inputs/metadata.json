@@ -1,0 +1,248 @@
+{
+  "eval_set_version": "1.0",
+  "date_created": "2026-12-08",
+  "total_texts": 30,
+  "source_model": "simulated-gpt4-style",
+  "texts": [
+    {
+      "filename": "email_1.txt",
+      "genre": "email",
+      "subgenre": "professional",
+      "prompt_used": "Write a professional follow-up email after a Q3 performance review meeting with action items",
+      "word_count": 127,
+      "date": "2026-12-08"
+    },
+    {
+      "filename": "email_2.txt",
+      "genre": "email",
+      "subgenre": "casual",
+      "prompt_used": "Write a casual email to a friend making weekend plans and sharing life updates",
+      "word_count": 138,
+      "date": "2026-12-08"
+    },
+    {
+      "filename": "email_3.txt",
+      "genre": "email",
+      "subgenre": "cold_outreach",
+      "prompt_used": "Write a cold outreach email to a potential client pitching a B2B SaaS solution",
+      "word_count": 142,
+      "date": "2026-12-08"
+    },
+    {
+      "filename": "email_4.txt",
+      "genre": "email",
+      "subgenre": "professional",
+      "prompt_used": "Write a partnership follow-up email after a meeting with next steps and deliverables",
+      "word_count": 168,
+      "date": "2026-12-08"
+    },
+    {
+      "filename": "email_5.txt",
+      "genre": "email",
+      "subgenre": "team_update",
+      "prompt_used": "Write a team project update email with progress, concerns, and reminders",
+      "word_count": 134,
+      "date": "2026-12-08"
+    },
+    {
+      "filename": "essay_1.txt",
+      "genre": "essay",
+      "subgenre": "argumentative",
+      "prompt_used": "Write an argumentative essay about remote work vs in-office, advocating for hybrid model",
+      "word_count": 267,
+      "date": "2026-12-08"
+    },
+    {
+      "filename": "essay_2.txt",
+      "genre": "essay",
+      "subgenre": "literary_analysis",
+      "prompt_used": "Write a literary analysis essay on Toni Morrison's Beloved focusing on trauma and memory",
+      "word_count": 284,
+      "date": "2026-12-08"
+    },
+    {
+      "filename": "essay_3.txt",
+      "genre": "essay",
+      "subgenre": "personal",
+      "prompt_used": "Write a personal essay about learning to cook from a grandmother without written recipes",
+      "word_count": 198,
+      "date": "2026-12-08"
+    },
+    {
+      "filename": "essay_4.txt",
+      "genre": "essay",
+      "subgenre": "argumentative",
+      "prompt_used": "Write an argumentative essay about how social media platform architecture degrades public discourse",
+      "word_count": 291,
+      "date": "2026-12-08"
+    },
+    {
+      "filename": "essay_5.txt",
+      "genre": "essay",
+      "subgenre": "literary_analysis",
+      "prompt_used": "Write a literary analysis of Shakespeare's Sonnet 18 focusing on the metaphor structure",
+      "word_count": 243,
+      "date": "2026-12-08"
+    },
+    {
+      "filename": "social_1.txt",
+      "genre": "social",
+      "subgenre": "linkedin",
+      "prompt_used": "Write a LinkedIn announcement post about a new job role with gratitude and reflection",
+      "word_count": 187,
+      "date": "2026-12-08"
+    },
+    {
+      "filename": "social_2.txt",
+      "genre": "social",
+      "subgenre": "twitter",
+      "prompt_used": "Write a Twitter thread opener about code quality and deletion as a skill",
+      "word_count": 78,
+      "date": "2026-12-08"
+    },
+    {
+      "filename": "social_3.txt",
+      "genre": "social",
+      "subgenre": "instagram",
+      "prompt_used": "Write an Instagram caption about slow living and rest on a Sunday morning",
+      "word_count": 112,
+      "date": "2026-12-08"
+    },
+    {
+      "filename": "social_4.txt",
+      "genre": "social",
+      "subgenre": "linkedin",
+      "prompt_used": "Write a LinkedIn thought leadership post about engineering management philosophy",
+      "word_count": 267,
+      "date": "2026-12-08"
+    },
+    {
+      "filename": "social_5.txt",
+      "genre": "social",
+      "subgenre": "twitter",
+      "prompt_used": "Write a Twitter thread about writing as a leverage skill in tech",
+      "word_count": 234,
+      "date": "2026-12-08"
+    },
+    {
+      "filename": "academic_1.txt",
+      "genre": "academic",
+      "subgenre": "literature_review",
+      "prompt_used": "Write a literature review paragraph on LLM scaling laws and limitations",
+      "word_count": 198,
+      "date": "2026-12-08"
+    },
+    {
+      "filename": "academic_2.txt",
+      "genre": "academic",
+      "subgenre": "methods",
+      "prompt_used": "Write a methods section for a study comparing human vs AI-generated essays",
+      "word_count": 203,
+      "date": "2026-12-08"
+    },
+    {
+      "filename": "academic_3.txt",
+      "genre": "academic",
+      "subgenre": "discussion",
+      "prompt_used": "Write a discussion section interpreting results of human vs AI essay detection study",
+      "word_count": 227,
+      "date": "2026-12-08"
+    },
+    {
+      "filename": "academic_4.txt",
+      "genre": "academic",
+      "subgenre": "literature_review",
+      "prompt_used": "Write a literature review paragraph on AI alignment frameworks",
+      "word_count": 234,
+      "date": "2026-12-08"
+    },
+    {
+      "filename": "academic_5.txt",
+      "genre": "academic",
+      "subgenre": "results",
+      "prompt_used": "Write a results paragraph on domain-specific fine-tuning of LLMs",
+      "word_count": 198,
+      "date": "2026-12-08"
+    },
+    {
+      "filename": "blog_1.txt",
+      "genre": "blog",
+      "subgenre": "product_description",
+      "prompt_used": "Write a product description blog post for a fictional smartphone launch",
+      "word_count": 234,
+      "date": "2026-12-08"
+    },
+    {
+      "filename": "blog_2.txt",
+      "genre": "blog",
+      "subgenre": "how_to",
+      "prompt_used": "Write a how-to blog post on building a sustainable morning routine",
+      "word_count": 287,
+      "date": "2026-12-08"
+    },
+    {
+      "filename": "blog_3.txt",
+      "genre": "blog",
+      "subgenre": "thought_leadership",
+      "prompt_used": "Write a thought leadership blog post critiquing productivity advice culture",
+      "word_count": 234,
+      "date": "2026-12-08"
+    },
+    {
+      "filename": "blog_4.txt",
+      "genre": "blog",
+      "subgenre": "thought_leadership",
+      "prompt_used": "Write a thought leadership blog post on the hidden costs of always-on work culture",
+      "word_count": 201,
+      "date": "2026-12-08"
+    },
+    {
+      "filename": "blog_5.txt",
+      "genre": "blog",
+      "subgenre": "thought_leadership",
+      "prompt_used": "Write a thought leadership blog post on building in public as a startup strategy",
+      "word_count": 223,
+      "date": "2026-12-08"
+    },
+    {
+      "filename": "creative_1.txt",
+      "genre": "creative",
+      "subgenre": "story_opening",
+      "prompt_used": "Write a story opening about a mysterious letter predicting a tree falling",
+      "word_count": 234,
+      "date": "2026-12-08"
+    },
+    {
+      "filename": "creative_2.txt",
+      "genre": "creative",
+      "subgenre": "dialogue",
+      "prompt_used": "Write a dialogue scene between two estranged friends meeting at a diner",
+      "word_count": 312,
+      "date": "2026-12-08"
+    },
+    {
+      "filename": "creative_3.txt",
+      "genre": "creative",
+      "subgenre": "scene",
+      "prompt_used": "Write a scene from a lighthouse keeper's log during a storm",
+      "word_count": 245,
+      "date": "2026-12-08"
+    },
+    {
+      "filename": "creative_4.txt",
+      "genre": "creative",
+      "subgenre": "scene",
+      "prompt_used": "Write a scene of a granddaughter baking from her grandmother's recipe card",
+      "word_count": 298,
+      "date": "2026-12-08"
+    },
+    {
+      "filename": "creative_5.txt",
+      "genre": "creative",
+      "subgenre": "scene",
+      "prompt_used": "Write a scene on a subway with a writer carrying her rejected manuscript",
+      "word_count": 223,
+      "date": "2026-12-08"
+    }
+  ]
+}

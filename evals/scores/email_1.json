@@ -1,0 +1,110 @@
+{
+  "input": "email_1",
+  "output": "email_1_humanized.txt",
+  "genre": "essay",
+  "intensity": "standard",
+  "timestamp": "2026-12-08T16:15:13.518641",
+  "measure": {
+    "metrics": {
+      "words": 115,
+      "sentences": 14,
+      "paragraphs": 7,
+      "sent_len_mean": 8.214285714285714,
+      "sent_len_cv": 0.73790179212441,
+      "short_sent_pct": 57.142857142857146,
+      "long_sent_pct": 0.0,
+      "avg_word_len": 5.130434782608695,
+      "importance_per1k": 0.0,
+      "nominalizations_per1k": 43.47826086956522,
+      "triplets_per1k": 0.0,
+      "connector_open_per100": 21.428571428571427,
+      "para_len_cv": 1.3883664633924893,
+      "formula_conclusion": false,
+      "ppl_mean": 34.51320707749903,
+      "ppl_stdev": 8.495008348408216,
+      "ppl_cv": 0.24613790104561326
+    },
+    "checks": [
+      {
+        "check": "Sentence length varies",
+        "value": 0.73790179212441,
+        "target": ">= 0.33 (SD / mean)",
+        "pass": true
+      },
+      {
+        "check": "Some very short sentences",
+        "value": 57.142857142857146,
+        "target": ">= 3% of sentences at 8 words or fewer",
+        "pass": true
+      },
+      {
+        "check": "Some long sentences",
+        "value": 0.0,
+        "target": ">= 7% of sentences at 30 words or more",
+        "pass": false
+      },
+      {
+        "check": "Plain words",
+        "value": 5.130434782608695,
+        "target": "<= 5.5 letters per word",
+        "pass": true
+      },
+      {
+        "check": "Few abstract nouns",
+        "value": 43.47826086956522,
+        "target": "<= 55 per 1,000 words",
+        "pass": true
+      },
+      {
+        "check": "Few importance words",
+        "value": 0.0,
+        "target": "<= 6 per 1,000 words",
+        "pass": true
+      },
+      {
+        "check": "Few connector openers",
+        "value": 21.428571428571427,
+        "target": "<= 10 per 100 sentences",
+        "pass": false
+      },
+      {
+        "check": "Few lists of three",
+        "value": 0.0,
+        "target": "<= 8 per 1,000 words",
+        "pass": true
+      },
+      {
+        "check": "Uneven paragraph lengths",
+        "value": 1.3883664633924893,
+        "target": ">= 0.25 (SD / mean), 3+ paragraphs",
+        "pass": true
+      },
+      {
+        "check": "No formula conclusion",
+        "value": false,
+        "target": "last paragraph does not open with In conclusion, Overall, etc.",
+        "pass": true
+      },
+      {
+        "check": "Perplexity burstiness",
+        "value": 0.24613790104561326,
+        "target": ">= 0.15 (perplexity CV across sentences)",
+        "pass": true
+      },
+      {
+        "check": "Perplexity in range",
+        "value": 34.51320707749903,
+        "target": "20-80 (mean perplexity, not too low/high)",
+        "pass": true
+      }
+    ],
+    "passed": 10,
+    "of": 12,
+    "verdict": null
+  },
+  "audit_flags": [
+    "line 1: [subject line, fine only in an email] Subject: Q3 Performance Review Follow-Up",
+    "line 5: [soft word, check context] key",
+    "line 7: [soft word, check context] key"
+  ]
+}
