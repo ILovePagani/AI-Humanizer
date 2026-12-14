@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src https://openrouter.ai https://api.openai.com https://api.anthropic.com; img-src 'self' data:; base-uri 'self'; form-action 'none'">
+<title>Humanizer</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#tool">Skip to the tool</a>
+<header>
+  <div class="nav">
+    <a class="brand" href="#top"><span class="dot" aria-hidden="true"></span>Humanizer</a>
+    <nav class="nav-links" aria-label="Page sections">
+      <a href="#tool">Tool</a>
+      <a href="#example">Example</a>
+      <a href="#how">How it works</a>
+      <a href="#data">What the data says</a>
+      <a href="#install">Install</a>
+      <a href="#limits">Limits</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <div class="hero" id="top">
+    <p class="eyebrow">A Claude skill for writing quality</p>
+    <h1>Paste text. Get text that sounds like a <em>person</em> wrote it.</h1>
+    <p class="lede">Humanizer rewrites AI generated text around the facts already in it. It varies sentence and paragraph length, cuts the filler that announces importance, and rebuilds sentences instead of swapping words. You paste text, you get text back. No questions about voice, audience, or settings.</p>
+    <div class="cta-row">
+      <a class="btn btn-primary" href="#tool">Humanize text in your browser</a>
+      <a class="btn btn-ghost" href="#example">See a rewrite</a>
+    </div>
+    <p class="hero-note">Bring your own API key. Your text goes only to the provider you pick. Open source. No invented facts.</p>
+  </div>
+
+  <noscript><p class="notice">This page needs JavaScript for the tool: your text and your API key never leave your browser except to the provider you choose, so there is no server side to do the work.</p></noscript>
+
+  <section class="tool" id="tool" aria-labelledby="tool-heading">
+    <div class="demo-head tool-head">
+      <div>
+        <p class="eyebrow">The tool, on this page</p>
+        <h2 id="tool-heading">Humanize your text here.</h2>
+      </div>
+    </div>
+    <p class="section-lede tool-lede">No account and no server. Pick a provider and model, paste your key, and the rewrite runs from your browser. The expected call count shows before you run anything, and the exact count is reported with your results.</p>
+
+    <div class="controls">
+      <div class="field">
+        <label for="genre">Mode</label>
+        <select id="genre">
+          <option value="essay">General</option>
+          <option value="academic">Academic</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="strength">Strength</label>
+        <select id="strength">
+          <option value="light">Light (1 call, surface fixes only)</option>
+          <option value="standard" selected>Standard (best of 3 rewrites)</option>
+          <option value="deep">Deep (best of 3 aggressive rewrites plus repair)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="modeselect">Rewrite mode</label>
+        <select id="modeselect">
+          <option value="full" selected>Full text</option>
+          <option value="flagged">Flagged sentences only (from your detector)</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="flaggedWrap" hidden>
+      <div class="field">
+        <label for="flagged">Flagged sentences, one per line</label>
+        <textarea id="flagged" rows="5" placeholder="Paste each flagged sentence on its own line. Only these sentences get rewritten; everything else stays word-for-word."></textarea>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="input">Your text</label>
+      <textarea id="input" rows="12" placeholder="Paste up to 3,000 words here."></textarea>
+      <div class="field-meta">
+        <p id="wordcount" class="muted">0 words</p>
+        <p id="expectedcalls" class="muted"></p>
+      </div>
+    </div>
+
+    <div class="key-panel">
+      <h3>Your API key (bring your own)</h3>
+      <p class="muted">Stored only in this browser. Your text is sent only to the provider you pick below. Calls per text depend on strength and length: Light 1, Standard up to 3 candidates, Deep up to 4, with a hard cap of 5 calls including automatic retries when a reasoning model returns an empty first reply. Charged to your key. Texts over 1,000 words are rewritten section by section. On a shared computer, forget your key when you are done.</p>
+      <div class="key-grid">
+        <div class="field">
+          <label for="provider">Provider</label>
+          <select id="provider">
+            <option value="openrouter">OpenRouter (free models available)</option>
+            <option value="openai">OpenAI</option>
+            <option value="anthropic">Anthropic</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="model">Model</label>
+          <input id="model" type="text" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="apikey">API key</label>
+          <input id="apikey" type="password" autocomplete="off" placeholder="Paste your key">
+        </div>
+      </div>
+      <button id="forget" type="button" class="btn btn-quiet">Forget key</button>
+    </div>
+
+    <div class="run-row">
+      <button id="run" type="button" class="btn btn-primary btn-run" disabled>Humanize</button>
+      <p id="status" role="status" aria-live="polite"></p>
+    </div>
+    <p id="form-error" class="error" role="alert"></p>
+
+    <section id="results" hidden aria-labelledby="out-h">
+      <h2 id="out-h">Rewritten text</h2>
+      <div class="row">
+        <button id="copy" type="button" class="btn btn-quiet">Copy</button>
+        <button id="download" type="button" class="btn btn-quiet">Download .txt</button>
+      </div>
+      <div class="field">
+        <label for="output">Result</label>
+        <textarea id="output" rows="12" readonly></textarea>
+      </div>
+      <div id="alternates"></div>
+      <div id="warnings"></div>
+      <h3>Scores</h3>
+      <p class="muted">These scores compare structure against a profile from real human writing. They are a writing check, not a detector pass guarantee. No detector is promised.</p>
+      <div id="scores"></div>
+    </section>
+  </section>
+
+  <section class="demo" id="example" aria-labelledby="example-heading">
+    <div class="demo-head">
+      <div>
+        <p class="eyebrow">Example</p>
+        <h2 id="example-heading">Same lamp. Same facts. Different skeleton.</h2>
+      </div>
+      <div class="toggle" role="group" aria-label="Toggle example version">
+        <button type="button" id="btn-before" aria-pressed="true">Before</button>
+        <button type="button" id="btn-after" aria-pressed="false">After</button>
+      </div>
+    </div>
+
+    <div class="demo-grid">
+      <div class="sample" id="panel-before">
+        <span class="tag">Before, as generated</span>
+        <p>In today's fast-paced world, lighting plays a crucial and essential role in fostering productivity and enhancing overall well-being. Moreover, the Lumen Desk Lamp seamlessly blends cutting-edge innovation, sleek design, and user-centric functionality to deliver an unparalleled workspace experience.</p>
+        <p>Additionally, the lamp features intuitive touch controls, customizable brightness settings, and energy-efficient LED technology. Furthermore, its adjustable arm allows users to effortlessly optimize their workspace, ultimately transforming how they work, focus, and thrive.</p>
+        <p>In conclusion, the Lumen Desk Lamp is a vital and invaluable tool that elevates any environment, making it a perfect and essential addition to the modern workspace.</p>
+      </div>
+
+      <div class="sample" id="panel-after" hidden>
+        <span class="tag">After Humanizer</span>
+        <p>Most desk lamps are either too dim or pointed at the wrong thing. The Lumen puts a touch strip on the arm. Slide a finger and the light changes. Lift the arm and it stays where you leave it.</p>
+        <p>It runs on an LED bulb and draws 9 watts. The base is heavy enough that the lamp does not tip when you pull the arm down, which sounds small until you have lived with a light one. Folded flat, it fits in a drawer.</p>
+        <p>Buy it if your current lamp slides around. Skip it if you need a lamp for reading in bed. The shade does not tilt far enough for that.</p>
+      </div>
+
+      <aside class="notes" id="notes-before">
+        <h3>What gives it away</h3>
+        <ul>
+          <li><strong>Every sentence is medium length.</strong>Nothing short, nothing long. That even rhythm is the most reliable tell in the data.</li>
+          <li><strong>Importance words do the work.</strong>Crucial, essential, vital, invaluable. The sentences say the lamp matters without giving a reason.</li>
+          <li><strong>Connector openers</strong>Moreover, Additionally, Furthermore. Three in a row. Human writers open sentences with subjects.</li>
+          <li><strong>A list of three, twice.</strong>Innovation, design, functionality. Work, focus, thrive. Real counts rarely land on three.</li>
+          <li><strong>Formula ending.</strong>"In conclusion" plus a restatement. The paragraph ends where it started.</li>
+        </ul>
+      </aside>
+
+      <aside class="notes" id="notes-after" hidden>
+        <h3>What changed</h3>
+        <ul>
+          <li><strong>Sentence length swings.</strong>A four word sentence next to a longer one. Paragraphs run one sentence, then five lines.</li>
+          <li><strong>Facts replace importance words.</strong>9 watts, a touch strip on the arm, a base that does not tip. You can check these.</li>
+          <li><strong>It takes a position.</strong>Buy it for one use, skip it for another. Generated text usually praises everything.</li>
+          <li><strong>Plain words.</strong>"Uses" instead of "features". "Draws" instead of "energy-efficient LED technology."</li>
+        </ul>
+        <p class="fig">Example written for this page. The rewrite keeps to facts the original contained, plus ordinary product facts of the kind the input names.</p>
+      </aside>
+    </div>
+  </section>
+
+  <section class="block" id="how" aria-labelledby="how-heading">
+    <p class="eyebrow">How it works</p>
+    <h2 id="how-heading">Rebuild first. Then measure.</h2>
+    <p class="section-lede">Swapping flagged words for synonyms keeps the same skeleton. Humanizer scores every candidate on ten structural checks, audits surface patterns, and checks that no numbers, names, or quotes were lost, then picks the best one that passed.</p>
+    <div class="steps">
+      <div class="step">
+        <span class="n">Step 1</span>
+        <h3>Paste and pick</h3>
+        <p>Choose general or academic mode and a strength, pick your provider and model, paste your key. Standard and Deep generate up to three candidates. Short texts under 150 words get a light edit.</p>
+      </div>
+      <div class="step">
+        <span class="n">Step 2</span>
+        <h3>Measure, audit, faithfulness</h3>
+        <p>Each candidate runs against the human profile and the audit patterns. Deep mode adds one repair call if the best candidate still fails checks. Hard cap is 5 calls per text.</p>
+      </div>
+      <div class="step">
+        <span class="n">Step 3</span>
+        <h3>Get text back, with receipts</h3>
+        <p>The winning rewrite, the alternates considered, any warnings, the scores, and the exact API call count charged to your key. Awkward phrasing still needs your eyes. Scripts cannot hear it.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="scope-heading">
+    <p class="eyebrow">Scope</p>
+    <h2 id="scope-heading">A writing tool. Nothing added, nothing promised.</h2>
+    <div class="split">
+      <div>
+        <h3>It does this</h3>
+        <ul>
+          <li><strong>Breaks the even rhythm.</strong>Sentence and paragraph lengths vary the way they do in writing people actually wrote.</li>
+          <li><strong>Cuts filler that only announces.</strong>Importance words and connector openers go, and the fact underneath stays.</li>
+          <li><strong>Keeps what you gave it.</strong>Every claim, name, number, quote, and date in the input. Nothing invented to sound specific.</li>
+          <li><strong>Keeps it clean.</strong>No typos or sloppy grammar added for effect. Human does not mean careless.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>It does not do this</h3>
+        <ul>
+          <li><strong>It will not invent detail.</strong>No made up anecdotes, statistics, quotes, or sources. If the input is thin, the output stays honest about that.</li>
+          <li><strong>It does not promise detector results.</strong>Passing the human profile means the structure reads human. No detector outcome is guaranteed, and none is claimed here.</li>
+          <li><strong>It does not ask you questions.</strong>The default flow is paste and receive. A saved voice sample is optional, one time setup for people who want one.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="data" aria-labelledby="data-heading">
+    <p class="eyebrow">Evidence</p>
+    <h2 id="data-heading">Measured against student essays, not vibes.</h2>
+    <p class="section-lede">The profile comes from Herbold et al. 2023: 90 German high school essays and ChatGPT answers on the same topics, plus the Brown Corpus of published American prose. These are the gaps that separated student writing from GPT-4 output. Each pair is scaled to its own larger value so the gap reads at a glance.</p>
+    <p class="data-note">Students pass the measure 74% of the time. GPT-3.5 passes 2%. GPT-4 passes 0%. Thresholds were set on this same data, so real world numbers will be lower.</p>
+
+    <div class="metric">
+      <div class="metric-head"><h3>Sentence length spread</h3><span>SD / mean</span></div>
+      <div class="bars">
+        <div class="bar-row"><span class="who">Student</span><div class="bar"><i class="w100"></i></div><span class="val">0.36</span></div>
+        <div class="bar-row gpt"><span class="who">GPT-4</span><div class="bar"><i class="w72"></i></div><span class="val">0.26</span></div>
+      </div>
+    </div>
+    <div class="metric">
+      <div class="metric-head"><h3>Paragraph length spread</h3><span>SD / mean</span></div>
+      <div class="bars">
+        <div class="bar-row"><span class="who">Student</span><div class="bar"><i class="w100"></i></div><span class="val">0.32</span></div>
+        <div class="bar-row gpt"><span class="who">GPT-4</span><div class="bar"><i class="w50"></i></div><span class="val">0.16</span></div>
+      </div>
+    </div>
+    <div class="metric">
+      <div class="metric-head"><h3>Importance words</h3><span>per 1,000 words</span></div>
+      <div class="bars">
+        <div class="bar-row"><span class="who">Student</span><div class="bar"><i class="w27"></i></div><span class="val">3.4</span></div>
+        <div class="bar-row gpt"><span class="who">GPT-4</span><div class="bar"><i class="w100"></i></div><span class="val">12.8</span></div>
+      </div>
+    </div>
+    <div class="metric">
+      <div class="metric-head"><h3>Connector openers</h3><span>per 100 sentences</span></div>
+      <div class="bars">
+        <div class="bar-row"><span class="who">Student</span><div class="bar"><i class="w36"></i></div><span class="val">6.3</span></div>
+        <div class="bar-row gpt"><span class="who">GPT-4</span><div class="bar"><i class="w100"></i></div><span class="val">17.3</span></div>
+      </div>
+    </div>
+    <div class="metric">
+      <div class="metric-head"><h3>Formula conclusions</h3><span>share of essays</span></div>
+      <div class="bars">
+        <div class="bar-row"><span class="who">Student</span><div class="bar"><i class="w65"></i></div><span class="val">60%</span></div>
+        <div class="bar-row gpt"><span class="who">GPT-4</span><div class="bar"><i class="w100"></i></div><span class="val">92%</span></div>
+      </div>
+    </div>
+    <div class="metric">
+      <div class="metric-head"><h3>Lists of three</h3><span>per 1,000 words</span></div>
+      <div class="bars">
+        <div class="bar-row"><span class="who">Student</span><div class="bar"><i class="w34"></i></div><span class="val">4.9</span></div>
+        <div class="bar-row gpt"><span class="who">GPT-4</span><div class="bar"><i class="w100"></i></div><span class="val">14.6</span></div>
+      </div>
+    </div>
+    <p class="fig">Em dashes and "not only X but Y" were not separators. They are rare in both corpora, so the measure ignores them.</p>
+  </section>
+
+  <section class="block" id="install" aria-labelledby="install-heading">
+    <p class="eyebrow">Install</p>
+    <h2 id="install-heading">Two ways to use it.</h2>
+    <p class="section-lede">The tool above runs on this page with your own key. Claude Code runs the skill from this repo, with its measure and audit scripts. On claude.ai you upload the packaged skill and paste text the same way.</p>
+
+    <div class="tabs" role="tablist" aria-label="Install method">
+      <button type="button" role="tab" id="tab-code" aria-selected="true" aria-controls="pane-code">Claude Code</button>
+      <button type="button" role="tab" id="tab-web" aria-selected="false" aria-controls="pane-web">claude.ai</button>
+    </div>
+
+    <div id="pane-code" role="tabpanel" aria-labelledby="tab-code">
+      <div class="codebox"><pre id="code-code"><span class="c"># From the repo root, once</span>
+./setup.sh
+
+<span class="c"># Then start Claude Code and paste text</span>
+claude
+/humanizer Paste your text here</pre></div>
+      <button type="button" class="copy-btn" data-copy="code-code">Copy commands</button>
+      <p class="install-copy">The setup script links <strong>skills/humanizer</strong> into <strong>.claude/skills</strong> for this project. To use it in every project, link it into your home skills folder instead. The command is in setup.sh.</p>
+    </div>
+
+    <div id="pane-web" role="tabpanel" aria-labelledby="tab-web" hidden>
+      <div class="codebox"><pre id="code-web"><span class="c"># Package the skill folder</span>
+zip -r humanizer.skill skills/humanizer
+
+<span class="c"># SKILL.md sits at the top of the humanizer/ directory inside the zip.
+# Upload humanizer.skill in claude.ai, then paste text and run /humanizer.</span></pre></div>
+      <button type="button" class="copy-btn" data-copy="code-web">Copy commands</button>
+      <p class="install-copy">Without a shell, the skill checks the draft against the human profile table by eye. The scores still apply when you run the scripts locally.</p>
+    </div>
+  </section>
+
+  <section class="block" id="limits" aria-labelledby="limits-heading">
+    <p class="eyebrow">Limits</p>
+    <h2 id="limits-heading">Where it is weak, stated plainly.</h2>
+    <ul class="limits">
+      <li><strong>Thresholds are untested on real college essays.</strong>Those essays were read closely, not measured, because copying copyrighted text into files is not allowed here. An academic mode exists and calibration is still open.</li>
+      <li><strong>The data is from 2023.</strong>ChatGPT-3.5 and GPT-4 wrote those essays, and the student writers were non-native English speakers. Newer models write differently.</li>
+      <li><strong>Scripts cannot hear awkward phrasing.</strong>A sentence with odd word order can pass every check. The read aloud step exists for that reason. Read the output before you use it.</li>
+      <li><strong>Short text gets no verdict.</strong>Under 150 words the measure prints numbers without a pass or fail, because the checks need more material than that.</li>
+      <li><strong>The triplet check is noisy.</strong>It flags lists of three even when a real count of three belongs in the text.</li>
+      <li><strong>Strong human writing can fail.</strong>Top timed AP and SAT essays carry several surface tells. Density and generic content are the signal, not any single pattern.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div class="brandline">
+      <span class="brand"><span class="dot" aria-hidden="true"></span>Humanizer</span>
+      <span class="mono brandline-note">Paste text. Get text back.</span>
+    </div>
+    <p>Free and open source. Your text and key are stored only in this browser and sent only to the provider you choose. Built on the Wikipedia "Signs of AI writing" catalog (CC BY-SA 4.0), Herbold et al. 2023, and the Brown Corpus. How the output is used is the reader's decision. This tool improves writing quality and carries no warranty.</p>
+    <p><a href="#top">Back to top</a></p>
+  </footer>
+</main>
+
+<script src="js/config-data.js"></script>
+<script src="js/scoring.js"></script>
+<script src="app.js"></script>
+<script src="js/page.js"></script>
+</body>
+</html>
