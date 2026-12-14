@@ -69,6 +69,21 @@ def summarize(records):
     return out
 
 
+def gate_verdict(original_pct, flagged_pct):
+    """Phase 9 decision gate on flagged-loop point movement (computed, not eyeballed)."""
+    _check_pct("original_pct", original_pct)
+    _check_pct("flagged_pct", flagged_pct)
+    drop = round(original_pct - flagged_pct, 2)
+    if drop >= 20:
+        return {"drop_points": drop, "verdict": "repair_works",
+                "next_step": "Tune the flagged prompt next; repeat on a fresh 300+ word essay."}
+    if drop < 10:
+        return {"drop_points": drop, "verdict": "repair_insufficient",
+                "next_step": "Skip further flagged tuning; run the prompt v3 A/B next."}
+    return {"drop_points": drop, "verdict": "repeat_once",
+            "next_step": "Repeat the flagged loop once on a second essay before deciding."}
+
+
 def main():
     parser = argparse.ArgumentParser(description="Record owner detector-test rounds")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -88,12 +103,23 @@ def main():
     a.add_argument("--records", default=str(DEFAULT_RECORDS))
     s = sub.add_parser("summary")
     s.add_argument("--records", default=str(DEFAULT_RECORDS))
+    g = sub.add_parser("gate")
+    g.add_argument("--original-pct", type=float, required=True)
+    g.add_argument("--flagged-pct", type=float, required=True)
     args = parser.parse_args()
 
     if args.cmd == "summary":
         summ = summarize(load_records(args.records))
         print(json.dumps(summ, indent=2))
         return 0
+
+    if args.cmd == "gate":
+        try:
+            print(json.dumps(gate_verdict(args.original_pct, args.flagged_pct), indent=2))
+            return 0
+        except ValueError as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 2
 
     for name in ("original_pct", "output_pct", "flagged_pct"):
         try:

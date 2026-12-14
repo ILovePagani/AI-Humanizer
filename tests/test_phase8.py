@@ -19,6 +19,16 @@ def test_record_round_append_and_summary(tmp_path):
     assert summ["QuillBot"]["output_pct"]["median"] == 7.0
 
 
+def test_gate_verdict_thresholds():
+    assert rr.gate_verdict(100, 75)["verdict"] == "repair_works"
+    assert rr.gate_verdict(100, 80)["verdict"] == "repair_works"
+    assert rr.gate_verdict(100, 95)["verdict"] == "repair_insufficient"
+    assert rr.gate_verdict(100, 100)["verdict"] == "repair_insufficient"
+    assert rr.gate_verdict(100, 85)["verdict"] == "repeat_once"
+    assert rr.gate_verdict(100, 90)["verdict"] == "repeat_once"
+    assert rr.gate_verdict(100, 60)["drop_points"] == 40.0
+
+
 def test_record_round_pct_validation():
     rr._check_pct("output_pct", 0)
     rr._check_pct("output_pct", 100)

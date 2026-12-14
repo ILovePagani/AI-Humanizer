@@ -216,3 +216,19 @@ Phase 8 validation checklist:
 - [ ] Any prompt v3 rule traces to a round where it moved GPTZero without breaking faithfulness/naturalness gates; no rule ships on intuition alone.
 - [ ] At least 10 GPTZero before/after rows at 300+ words, or an explicit recorded statement that manual scan quota stopped the set short, with the partial median/range shown.
 - [ ] No paid model was used anywhere in the phase; no copy promises a detector score.
+
+## Phase 9 addendum (2026-12-14, later): GPTZero flagged-loop gate
+
+Measured state: round 1 QuillBot 7% AI at 190 words (preliminary, lenient detector). Round 2 scored 100% AI on GPTZero and Grammarly. Latest owner report: another full rewrite with no flagged loop yet also scored 100% AI on GPTZero (model/strength/words not provided; recorded as round 2b with known fields only). No flagged-mode result exists yet; the Phase 8 gate is untested.
+
+Locked: GPTZero primary; free models only including tests; work lands on Tinkering (Web-UI stays clean off master for later UI work; any session starts with `git checkout Tinkering` and a green pytest run); faithfulness/naturalness vetoes outrank detector percentages; no filler, synonym spinning, or whitespace tricks.
+
+Ordered tasks:
+
+1. Owner flagged-loop experiment (round 3) on Tinkering code: serve `web/`, hard-refresh, use the 100%-GPTZero essay, copy GPTZero highlighted sentences exactly, website Rewrite mode = "Flagged sentences only", verify no faithfulness warning and unflagged sentences unchanged, rescan once on GPTZero, record via `scripts/record_round.py add --detector GPTZero --strength flagged --original-pct 100 --flagged-pct <rescan> ...`. Record round 2b similarly once owner confirms its model/strength/words.
+2. Decision gate on round 3 drop from 100: 20+ points means targeted repair works, tune flagged prompt next and repeat on a fresh 300+ word essay. Under 10 points means sentence repair insufficient, skip to task 3. 10-19 points means repeat once on a second essay before deciding. The gate is implemented as `record_round.py gate` so the verdict is computed, not eyeballed.
+3. Prompt v3 A/B only per gate outcome: fixed probe essay at Deep, v2 vs v3 (CLI `--prompt-version rewrite-v3`), same free model, GPTZero scan each, both recorded. Promote v3 to website + CLI default only if it wins without faithfulness failure or naturalness below 4/5. Next rule families in order: paragraph-template breaking, clause-structure mixing.
+4. Free-model comparison after tasks 1-3, scan quota permitting: same probe, Deep, v2, 2-3 owner-chosen free OpenRouter models, one GPTZero scan each, recorded. Winner becomes documented recommended free default. No paid lane.
+5. Accumulate at least 10 GPTZero rows at 300+ words with originals scored (academic separate) via record_round summary medians, or record explicitly that scan quota stopped the set short with partial median/range.
+
+Validation: pytest green on Tinkering (42 tests at Phase 9 start); round 3 in `evals/rounds.jsonl` via the recorder with same-essay before/after; gate outcome + point movement written into `evals/benchmark-v1.md`; any prompt promotion traces to a recorded round with gates green; no copy promises a detector score; free-model caveat on every published number.
