@@ -126,6 +126,7 @@ Detector name: QuillBot AI Detector (model v7.1.0) for round 1; GPTZero and Gram
 | Date | Genre | Words | Model | Strength | Original AI% | Round 1 AI% | Flagged-mode AI% | Naturalness 1-5 | Notes |
 |---|---|---|---|---|---|---|---|---|---|
 | 2026-12-14 | academic (Jane Eyre analysis) | 190 | TBD (owner to confirm) | TBD (owner to confirm) | TBD (not recorded) | 7% AI, 93% human-written, 0% AI-refined | n/a | TBD | Preliminary single round. Below the 300-word protocol. QuillBot is a lenient detector, so treat as encouraging, not proof. Repeat at 300+ words with original scored first. |
+| 2026-12-14 | essay (round 2b) | TBD (not provided) | TBD (not provided) | full rewrite, no flagged loop yet | TBD (not recorded) | 100% AI on GPTZero | n/a (not run yet) | TBD | Owner report confirmed in chat 2026-12-14. Also stored in evals/rounds.jsonl via record_round.py add. Flagged loop is the next experiment, not yet run. |
 
 Success bar for the phase: median AI% under 30 across the set, with
 faithfulness failures and naturalness scores disclosed. No per-text
@@ -155,3 +156,7 @@ patterns that a single rewrite pass often keeps. Next step for this text
 is the flagged-sentence loop: paste GPTZero's highlighted sentences into
 flagged mode, rewrite only those, and rescan. Recorded as a failure data
 point on purpose; the benchmark only means something if misses stay in.
+
+## Phase 9 status (2026-12-14, later)
+
+Gate helper implemented (`python scripts/record_round.py gate --original-pct 100 --flagged-pct <rescan>`): drop of 20+ points prints repair_works, under 10 prints repair_insufficient, between prints repeat_once. Round 2b recorded in `evals/rounds.jsonl` (GPTZero output 100%, known fields only). Round 3 flagged loop still pending owner run on Tinkering code, which now includes the merged updated website from Web-UI. No prompt change ships until round 3 lands and the gate computes a verdict.

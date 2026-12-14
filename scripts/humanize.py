@@ -550,7 +550,7 @@ def main():
     parser.add_argument("--genre", choices=["essay", "academic", "exam", "creative", "business", "casual"], default="essay")
     parser.add_argument("--intensity", choices=["light", "standard", "aggressive"], default="standard")
     parser.add_argument("--json", action="store_true", help="Output JSON with metrics")
-    parser.add_argument("--provider", choices=["openrouter", "openai", "anthropic", "none"], default=None,
+    parser.add_argument("--provider", choices=["openrouter", "openai", "anthropic", "google", "groq", "none"], default=None,
                         help="LLM provider for BYOK rewrite (default: auto-detect from env keys; 'none' forces light-edit fallback)")
     parser.add_argument("--model", default=None, help="Model id for the provider (provider default if omitted)")
     parser.add_argument("--light-fallback", action="store_true",
@@ -572,16 +572,16 @@ def main():
     result = None
     extra = {}
     if args.provider != "none" and (words >= 150 or args.flagged) and args.intensity != "light":
-        from llm_client import LLMClient, LLMError, ENV_KEYS
+        from llm_client import LLMClient, LLMError, ENV_KEYS, resolve_api_key
         provider = args.provider
         if provider is None:
-            for cand, env in ENV_KEYS.items():
-                if os.environ.get(env):
+            for cand in ENV_KEYS:
+                if resolve_api_key(cand, os.environ):
                     provider = cand
                     break
         if provider is not None:
             try:
-                client = LLMClient(provider, model=args.model, api_key=os.environ.get(ENV_KEYS[provider]))
+                client = LLMClient(provider, model=args.model, api_key=resolve_api_key(provider, os.environ))
                 if args.flagged:
                     flagged_lines = Path(args.flagged).read_text(encoding="utf-8").splitlines()
                     payload = humanize_strength(text, args.genre, client, strength="standard", flagged=flagged_lines, prompt_version=args.prompt_version)

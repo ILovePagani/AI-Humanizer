@@ -20,6 +20,8 @@ const DEFAULTS = {
   openrouter: "openrouter/free",
   openai: "gpt-4o-mini",
   anthropic: "claude-3-5-haiku-latest",
+  google: "gemini-2.5-flash",
+  groq: "llama-3.3-70b-versatile",
 };
 const SYSTEM = `You rewrite text so it reads like a person wrote it. Output only the rewritten text. No intro, no explanation, no list of changes.
 Hard rules: Never invent facts, anecdotes, quotes, statistics, names, or sources. Preserve every number, name, date, and quoted span exactly. Keep the output close to the input length (roughly 85 to 115 percent of the input word count); cut only pure filler, announcements, and restatements, never substantive sentences or evidence. Keep meaning, thesis, and uncertainty. No typos.
@@ -81,14 +83,24 @@ function persist() {
 async function callProviderOnce(system, user, maxTokens) {
   const provider = els.provider.value, model = els.model.value.trim(), key = els.apikey.value.trim();
   let url, headers = { "Content-Type": "application/json" }, payload;
-  if (provider === "anthropic") {
+  if (provider === "google") {
+    url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent";
+    headers["x-goog-api-key"] = key;
+    payload = {
+      systemInstruction: { parts: [{ text: system }] },
+      contents: [{ parts: [{ text: user }] }],
+      generationConfig: { temperature: 0.5, maxOutputTokens: maxTokens },
+    };
+  } else if (provider === "anthropic") {
     url = "https://api.anthropic.com/v1/messages";
     headers["x-api-key"] = key;
     headers["anthropic-version"] = "2023-06-01";
     headers["anthropic-dangerous-direct-browser-access"] = "true";
     payload = { model, max_tokens: maxTokens, temperature: 0.5, system, messages: [{ role: "user", content: user }] };
   } else {
-    url = provider === "openrouter" ? "https://openrouter.ai/api/v1/chat/completions" : "https://api.openai.com/v1/chat/completions";
+    url = provider === "openrouter" ? "https://openrouter.ai/api/v1/chat/completions"
+      : provider === "groq" ? "https://api.groq.com/openai/v1/chat/completions"
+      : "https://api.openai.com/v1/chat/completions";
     headers["Authorization"] = "Bearer " + key;
     payload = { model, max_tokens: maxTokens, temperature: 0.5, messages: [{ role: "system", content: system }, { role: "user", content: user }] };
   }
@@ -101,7 +113,12 @@ async function callProviderOnce(system, user, maxTokens) {
     throw new Error(provider + " error: " + String(msg).slice(0, 300));
   }
   let text = "", detail = "";
-  if (provider === "anthropic") {
+  if (provider === "google") {
+    const cand = (data.candidates || [])[0] || {};
+    const parts = ((cand.content || {}).parts || []);
+    text = parts.map(p => p.text || "").join("").trim();
+    if (!text && cand.finishReason) detail = "finish_reason=" + (cand.finishReason === "MAX_TOKENS" ? "length" : cand.finishReason);
+  } else if (provider === "anthropic") {
     text = (data.content || []).filter(b => b.type === "text").map(b => b.text).join("").trim();
     if (!text && data.stop_reason) detail = "finish_reason=" + data.stop_reason;
   } else {

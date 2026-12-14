@@ -5,7 +5,7 @@ sys.path.insert(0, str(ROOT / "skills" / "humanizer" / "scripts"))
 
 import faithfulness  # noqa: E402
 import humanize as hz  # noqa: E402
-from llm_client import LLMClient, LLMError  # noqa: E402
+from llm_client import LLMClient, LLMError, resolve_api_key  # noqa: E402
 
 LONG = (" ".join(["The 2024 report by the National Institute covered 12 districts and 8,400 students in detail."] * 20))
 
@@ -216,6 +216,40 @@ def test_prompt_v2_has_strength_blocks_and_locked_rules():
     prompts = hz._load_prompts()
     assert prompts["version"] == "rewrite-v2"
     assert set(prompts["strengths"]) == {"light", "standard", "deep"}
+
+
+def test_llm_client_google_gemini_shape_and_header():
+    seen = {}
+    def transport(url, headers, payload):
+        seen["url"] = url
+        seen["key_header"] = headers.get("x-goog-api-key")
+        seen["sys"] = payload["systemInstruction"]["parts"][0]["text"]
+        return {"candidates": [{"content": {"parts": [{"text": "gemini text"}]}, "finishReason": "STOP"}]}
+    c = LLMClient("google", model="gemini-2.5-flash", api_key="gkey", transport=transport)
+    assert c.rewrite("sys", "user") == "gemini text"
+    assert "gemini-2.5-flash:generateContent" in seen["url"]
+    assert seen["key_header"] == "gkey"
+    assert seen["sys"] == "sys"
+
+
+def test_llm_client_groq_openai_shape():
+    seen = {}
+    def transport(url, headers, payload):
+        seen["url"] = url
+        seen["auth"] = headers.get("Authorization")
+        return {"choices": [{"message": {"content": "groq text"}, "finish_reason": "stop"}]}
+    c = LLMClient("groq", api_key="gsk-test", transport=transport)
+    assert c.rewrite("s", "u") == "groq text"
+    assert "api.groq.com" in seen["url"]
+    assert seen["auth"] == "Bearer gsk-test"
+    assert c.model == "llama-3.3-70b-versatile"
+
+
+def test_resolve_api_key_aliases():
+    assert resolve_api_key("google", {"GEMINI_API_KEY": "alias-key"}) == "alias-key"
+    assert resolve_api_key("google", {"GOOGLE_API_KEY": "primary", "GEMINI_API_KEY": "alias"}) == "primary"
+    assert resolve_api_key("groq", {"GROQ_API_KEY": "gsk"}) == "gsk"
+    assert resolve_api_key("openai", {}) is None
 
 
 def test_prompt_file_locks_no_invention():

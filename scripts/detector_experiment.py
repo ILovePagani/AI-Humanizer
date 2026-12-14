@@ -177,9 +177,9 @@ def _generate(args):
     import os
     sys.path.insert(0, str(ROOT / "scripts"))
     from humanize import _system_for
-    from llm_client import LLMClient, LLMError, ENV_KEYS
+    from llm_client import LLMClient, LLMError, ENV_KEYS, resolve_api_key
     provider = args.provider
-    key = os.environ.get(ENV_KEYS.get(provider, ""))
+    key = resolve_api_key(provider, os.environ)
     if not key:
         print(f"error: no key: set {ENV_KEYS.get(provider, '')} (BYOK). Nothing was generated or charged.", file=sys.stderr)
         return 3
@@ -227,7 +227,7 @@ def main():
     b.add_argument("--sentences", action="store_true")
     g = sub.add_parser("generate")
     g.add_argument("--detector", default="auto")
-    g.add_argument("--provider", default="openrouter", choices=["openrouter", "openai", "anthropic"])
+    g.add_argument("--provider", default="openrouter", choices=["openrouter", "openai", "anthropic", "google", "groq"])
     g.add_argument("--model", default=None)
     g.add_argument("--genre", default="essay")
     g.add_argument("--candidates", type=int, default=2, choices=[2, 3])

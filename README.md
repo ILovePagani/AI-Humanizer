@@ -4,7 +4,7 @@ Humanizer rewrites text so it reads like a person wrote it. Paste text in, get r
 
 ## Use it on the web
 
-The website in `web/` is a static page with no server and no accounts. You bring your own API key from OpenRouter, OpenAI, or Anthropic. Your key stays in your browser (localStorage), and your text goes only to the provider you choose. OpenRouter offers free models, so a rewrite can cost you nothing. Each text uses at most two API calls: one rewrite, plus one repair call if the first attempt fails its checks. The site shows the scores and any faithfulness warnings before you copy the result.
+The website in `web/` is a static page with no server and no accounts. You bring your own API key from OpenRouter, Google Gemini, Groq, OpenAI, or Anthropic. Your key stays in your browser (localStorage), and your text goes only to the provider you choose. OpenRouter, Gemini, and Groq all have free tiers, so a rewrite can cost you nothing; when one free quota runs dry for the day, switch providers instead of paying. Calls per text depend on strength and length, with a hard cap of five including retries. The site shows the scores and any faithfulness warnings before you copy the result.
 
 To run the site yourself, serve the `web/` folder with any static file server, or deploy it to a free static host such as Cloudflare Pages or GitHub Pages. It costs nothing to host because there is no backend.
 
@@ -17,7 +17,7 @@ Install the skill from `skills/humanizer/` (zip that folder as `humanizer.skill`
 Set one key in your environment (never commit a `.env` file; it is gitignored):
 
 ```
-OPENROUTER_API_KEY=...   (or OPENAI_API_KEY=... or ANTHROPIC_API_KEY=...)
+OPENROUTER_API_KEY=...   (or GOOGLE_API_KEY=... / GEMINI_API_KEY=..., GROQ_API_KEY=..., OPENAI_API_KEY=..., ANTHROPIC_API_KEY=...)
 python scripts/humanize.py yourtext.txt
 python scripts/humanize.py yourtext.txt --genre academic --provider openrouter --model <model-id>
 python scripts/humanize.py yourtext.txt --json

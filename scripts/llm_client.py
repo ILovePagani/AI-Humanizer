@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Provider-agnostic BYOK LLM client (stdlib only).
 
-Providers: openrouter, openai, anthropic. Keys come from the caller
-(env vars in the CLI, browser localStorage in the website JS port).
+Providers: openrouter, openai, anthropic, google (Gemini free tier),
+groq (free tier). Keys come from the caller (env vars in the CLI,
+browser localStorage in the website JS port).
 The transport is injectable so tests never touch the network.
 """
 import json
@@ -13,17 +14,35 @@ PROVIDERS = {
     "openrouter": "https://openrouter.ai/api/v1/chat/completions",
     "openai": "https://api.openai.com/v1/chat/completions",
     "anthropic": "https://api.anthropic.com/v1/messages",
+    "groq": "https://api.groq.com/openai/v1/chat/completions",
+    "google": "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
 }
 ENV_KEYS = {
     "openrouter": "OPENROUTER_API_KEY",
     "openai": "OPENAI_API_KEY",
     "anthropic": "ANTHROPIC_API_KEY",
+    "groq": "GROQ_API_KEY",
+    "google": "GOOGLE_API_KEY",
 }
+ENV_ALIASES = {"google": ["GEMINI_API_KEY"]}
 DEFAULT_MODELS = {
     "openrouter": "openai/gpt-4o-mini",
     "openai": "gpt-4o-mini",
     "anthropic": "claude-3-5-haiku-latest",
+    "groq": "llama-3.3-70b-versatile",
+    "google": "gemini-2.5-flash",
 }
+
+
+def resolve_api_key(provider, environ):
+    """Provider key from an environ mapping, including aliases (Gemini)."""
+    primary = ENV_KEYS.get(provider)
+    if primary and environ.get(primary):
+        return environ[primary]
+    for alias in ENV_ALIASES.get(provider, []):
+        if environ.get(alias):
+            return environ[alias]
+    return None
 
 
 class LLMError(Exception):
@@ -64,7 +83,15 @@ class LLMClient:
                 "(or pass a key in the website; it stays in your browser)"
             )
         url = PROVIDERS[self.provider]
-        if self.provider == "anthropic":
+        if self.provider == "google":
+            url = url.format(model=self.model)
+            headers = {"x-goog-api-key": self.api_key}
+            payload = {
+                "systemInstruction": {"parts": [{"text": system}]},
+                "contents": [{"parts": [{"text": user}]}],
+                "generationConfig": {"temperature": temperature, "maxOutputTokens": max_tokens},
+            }
+        elif self.provider == "anthropic":
             headers = {
                 "x-api-key": self.api_key,
                 "anthropic-version": "2023-06-01",
@@ -93,7 +120,15 @@ class LLMClient:
         data = self.transport(url, headers, payload)
         detail = ""
         try:
-            if self.provider == "anthropic":
+            if self.provider == "google":
+                cand = (data.get("candidates") or [{}])[0]
+                parts = ((cand.get("content") or {}).get("parts") or [])
+                text = "".join(p.get("text", "") for p in parts if isinstance(p, dict)).strip()
+                if not text and cand.get("finishReason"):
+                    fr = cand["finishReason"]
+                    mapped = "length" if fr == "MAX_TOKENS" else fr
+                    detail = f" (finish_reason={mapped})"
+            elif self.provider == "anthropic":
                 parts = [b.get("text", "") for b in data.get("content", []) if b.get("type") == "text"]
                 text = "".join(parts).strip()
                 if not text and data.get("stop_reason"):
