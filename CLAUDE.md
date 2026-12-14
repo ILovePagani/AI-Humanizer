@@ -52,6 +52,8 @@ Package for claude.ai: zip the `skills/humanizer` folder as `humanizer.skill` (S
 
 ## Next steps, in order
 
+0. Locked plan (`.kilo/plans/1797208062172-free-byok-humanizer-website-plan.md`): BYOK LLM engine (OpenRouter/OpenAI/Anthropic), at most 2 calls per text, faithfulness gate, static $0 website, free/manual dated benchmark only. No bypass claims, no operator-paid inference, no paid detector APIs. When in doubt, the plan wins over older wiki phases.
+
 1. Build an eval set: 20 to 30 AI-written inputs across emails, essays, posts, and academic paragraphs. Run the skill on each and score with measure.py, audit.py, and a blind human read. Keep results in `evals/`.
 2. Calibrate thresholds on real college essays once the owner uploads some. Don't commit those essays.
 3. Move patterns and thresholds out of the scripts into a config file (JSON) so they are easy to edit and cite.

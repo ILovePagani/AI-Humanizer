@@ -19,14 +19,18 @@ def ensure_dirs():
     for d in [INPUTS_DIR, OUTPUTS_DIR, SCORES_DIR]:
         d.mkdir(parents=True, exist_ok=True)
 
-def run_humanize(input_path: Path, output_path: Path, genre="essay", intensity="standard"):
-    """Run humanize.py on input, save output."""
+def run_humanize(input_path: Path, output_path: Path, genre="essay", intensity="standard", provider=None, model=None):
+    """Run humanize.py on input, save output. Requires a BYOK key in env for long texts."""
     cmd = [
         sys.executable, str(ROOT / "scripts" / "humanize.py"),
         str(input_path),
         "--genre", genre,
         "--intensity", intensity
     ]
+    if provider:
+        cmd += ["--provider", provider]
+    if model:
+        cmd += ["--model", model]
     result = subprocess.run(cmd, capture_output=True, text=True, cwd=ROOT)
     if result.returncode != 0:
         print(f"  ERROR humanizing {input_path.name}: {result.stderr}")
@@ -62,7 +66,7 @@ def run_audit(input_path: Path, genre="essay"):
             flags.append(line)
     return flags
 
-def process_all(genre="essay", intensity="standard"):
+def process_all(genre="essay", intensity="standard", provider=None, model=None):
     """Process all inputs in evals/inputs/"""
     ensure_dirs()
 
@@ -80,7 +84,7 @@ def process_all(genre="essay", intensity="standard"):
 
         # Humanize
         output_path = OUTPUTS_DIR / f"{name}_humanized.txt"
-        if not run_humanize(input_path, output_path, genre, intensity):
+        if not run_humanize(input_path, output_path, genre, intensity, provider, model):
             continue
 
         # Measure
@@ -134,10 +138,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Run eval pipeline")
     parser.add_argument("--genre", default="essay")
     parser.add_argument("--intensity", default="standard")
+    parser.add_argument("--provider", default=None, help="LLM provider for humanize.py (default: env auto-detect)")
+    parser.add_argument("--model", default=None, help="Model id for the provider")
     parser.add_argument("--ci", action="store_true", help="CI mode: exit 1 if any fail")
     args = parser.parse_args()
 
-    process_all(args.genre, args.intensity)
+    process_all(args.genre, args.intensity, args.provider, args.model)
 
     if args.ci:
         # Check if all passed

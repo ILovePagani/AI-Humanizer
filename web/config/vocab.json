@@ -1,0 +1,28 @@
+{
+  "hard_words": ["delve", "delves", "delving", "tapestry", "testament", "pivotal", "crucial", "intricate", "intricacies", "meticulous", "meticulously", "vibrant", "garner", "garnered", "interplay", "foster", "fosters", "fostering", "enhance", "enhances", "enhancing", "showcase", "showcases", "showcasing", "underscore", "underscores", "underscoring", "emphasizing", "enduring", "bolstered", "boasts", "nestled", "groundbreaking", "renowned", "breathtaking", "indelible", "profound"],
+  "soft_words": ["key", "landscape", "highlight", "highlights", "highlighting", "valuable", "rich", "stunning", "seamless", "seamlessly"],
+  "academic_skip_categories": ["trailing -ing commentary", "AI connector", "closing summary"],
+  "phrases": [
+    ["\\bstands? as\\b|\\bserves? as\\b", "avoids plain 'is'"],
+    ["\\b(is|are|was) a (testament|reminder)\\b", "significance claim"],
+    ["\\b(vital|crucial|pivotal|significant|key) (role|moment)\\b", "significance claim"],
+    ["\\bunderscores? (its|the|their)\\b|\\bhighlights? (its|the|their)\\b", "significance claim"],
+    ["\\bbroader (movement|trend|context|history)\\b|\\bevolving landscape\\b", "significance claim"],
+    ["\\b(rich|diverse) (cultural )?(heritage|tapestry|array)\\b", "promotional"],
+    ["\\bin the heart of\\b|\\bcommitment to\\b|\\bnatural beauty\\b", "promotional"],
+    ["\\bnot only\\b.{0,80}\\bbut\\b", "negative parallelism"],
+    ["\\b(it'?s|it is|this is|that'?s|that is|isn'?t|is not|wasn'?t) (not )?just\\b", "negative parallelism"],
+    ["\\bnot (a|an|the)? ?\\w+( \\w+)?, but\\b", "negative parallelism"],
+    ["\\bno \\w+, no \\w+, (just|only)\\b", "negative parallelism"],
+    [",\\s+(highlighting|underscoring|emphasizing|showcasing|reflecting|symbolizing|contributing|fostering|ensuring|cultivating|demonstrating|illustrating|encompassing|enhancing)\\b", "trailing -ing commentary"],
+    ["\\bdespite (its|these|the|their)\\b.{0,80}\\b(challenges|faces)\\b", "formula conclusion"],
+    ["\\bfaces (several|numerous|many) challenges\\b", "formula conclusion"],
+    ["\\b(industry reports|observers have|experts (argue|say|agree)|some critics|several (sources|publications))\\b", "vague attribution"],
+    ["^\\s*(additionally|moreover|furthermore),", "AI connector"],
+    ["\\bin (summary|conclusion)\\b|^\\s*overall,", "closing summary"],
+    ["\\bi hope this\\b|\\bcertainly!|\\bof course!|you'?re absolutely right|\\blet me know\\b|\\bwould you like\\b|\\bhere is a\\b|\\bhere'?s a\\b|\\bis there anything else\\b", "chatbot leftover"],
+    ["\\bas of my last\\b|\\bknowledge (cutoff|update)\\b|\\bnot widely (documented|available)\\b|\\bbased on (the )?available (information|sources)\\b|\\bkeeps? (a )?(low profile|personal details private)\\b", "disclaimer or speculation"],
+    ["\\[[A-Z][^\\]]{2,60}\\]|\\b20\\d\\d-XX-XX\\b|\\bINSERT_|\\bPASTE_", "placeholder"],
+    ["\\b(active|strong) (social media|digital) presence\\b|\\bindependent coverage\\b|\\bfeatured in\\b.{0,60}\\band other\\b", "notability padding"]
+  ]
+}

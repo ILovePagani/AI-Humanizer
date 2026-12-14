@@ -21,24 +21,28 @@ import json
 import re
 import statistics as st
 import sys
+from pathlib import Path
 
-# Perplexity heuristic (inline to avoid dependency)
+def _load_config():
+    p = Path(__file__).resolve().parent.parent / "config" / "thresholds.json"
+    try:
+        return json.loads(p.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+
+CFG = _load_config()
+_HP = CFG.get("heuristic_perplexity", {})
+VERY_COMMON = set(_HP.get("very_common", []))
+COMMON = set(_HP.get("common", []))
+
+# Perplexity heuristic (inline to avoid dependency). Word-list shape signal only,
+# NOT model perplexity. Lists live in config/thresholds.json.
 def heuristic_perplexity(text):
     words = [w.strip(".,!?;:\"'()[]{}").lower() for w in text.split() if w.strip()]
     if not words:
         return 50.0
-    very_common = {"the", "be", "to", "of", "and", "a", "in", "that", "have", "i",
-                   "it", "for", "not", "on", "with", "he", "as", "you", "do", "at",
-                   "this", "but", "his", "by", "from", "they", "we", "say", "her", "she",
-                   "or", "an", "will", "my", "one", "all", "would", "there", "their", "what",
-                   "so", "up", "out", "if", "about", "who", "get", "which", "go", "me",
-                   "is", "was", "are", "been", "has", "had", "were", "am", "being"}
-    common = {"when", "make", "can", "like", "time", "no", "just", "him", "know", "take",
-              "people", "into", "year", "your", "good", "some", "could", "them", "see", "other",
-              "than", "then", "now", "look", "only", "come", "its", "over", "think", "also",
-              "back", "after", "use", "two", "how", "our", "work", "first", "well", "way",
-              "even", "new", "want", "because", "any", "these", "give", "day", "most", "us",
-              "said", "say", "says", "see", "saw", "seen", "think", "thought", "know", "knew", "known"}
+    very_common = VERY_COMMON
+    common = COMMON
     scores = []
     for w in words:
         if w in very_common:
@@ -67,12 +71,10 @@ def sentence_perplexities(text):
     sentences = [s.strip() for s in text.replace('!', '.').replace('?', '.').split('.') if s.strip()]
     return [heuristic_perplexity(s) for s in sentences]
 
-ABBREV = ["Mr", "Mrs", "Ms", "Dr", "Prof", "Sr", "Jr", "St", "vs", "etc", "e.g", "i.e", "U.S", "No", "Inc", "Ltd"]
-IMPORTANCE = ["important", "importance", "crucial", "essential", "significant", "significance", "vital",
-              "beneficial", "valuable", "foster", "fosters", "fostering", "enhance", "enhances", "enhancing"]
-CONNECTORS = ("additionally", "moreover", "furthermore", "in conclusion", "overall", "ultimately",
-              "in summary", "to conclude", "in addition", "consequently", "thus", "therefore")
-FORMULA_END = re.compile(r"^(in conclusion|to conclude|in summary|to sum up|overall|ultimately|in the end|all in all)\b", re.I)
+ABBREV = CFG.get("abbrev", ["Mr", "Mrs", "Ms", "Dr", "Prof", "Sr", "Jr", "St", "vs", "etc", "e.g", "i.e", "U.S", "No", "Inc", "Ltd"])
+IMPORTANCE = CFG.get("importance", [])
+CONNECTORS = tuple(CFG.get("connectors", []))
+FORMULA_END = re.compile(r"^(" + "|".join(CFG.get("formula_end_openers", ["in conclusion"])) + r")\b", re.I)
 TRIPLET = re.compile(r"\b(\w+(?: \w+){0,2}), (\w+(?: \w+){0,2}),? (?:and|or) (\w+(?: \w+){0,2})\b", re.I)
 NOMIN = re.compile(r"\b\w{4,}(?:tion|tions|ment|ments|ance|ances|ence|ences|ity|ities|ness)\b", re.I)
 WORD = re.compile(r"[A-Za-z0-9][A-Za-z0-9'\u2019-]*")
@@ -127,26 +129,30 @@ def metrics(text):
     return m
 
 
-# name, key, test, human-readable target
+def _make_test(op, value):
+    if op == ">=":
+        return lambda v: v >= value
+    if op == "<=":
+        return lambda v: v <= value
+    if op == "range":
+        lo, hi = value
+        return lambda v: lo <= v <= hi
+    if op == "is_false":
+        return lambda v: v is False
+    raise ValueError(f"unknown check op: {op}")
+
+# name, key, test, human-readable target — loaded from config/thresholds.json
 CHECKS = [
-    ("Sentence length varies", "sent_len_cv", lambda v: v >= 0.33, ">= 0.33 (SD / mean)"),
-    ("Some very short sentences", "short_sent_pct", lambda v: v >= 3.0, ">= 3% of sentences at 8 words or fewer"),
-    ("Some long sentences", "long_sent_pct", lambda v: v >= 7.0, ">= 7% of sentences at 30 words or more"),
-    ("Plain words", "avg_word_len", lambda v: v <= 5.5, "<= 5.5 letters per word"),
-    ("Few abstract nouns", "nominalizations_per1k", lambda v: v <= 55, "<= 55 per 1,000 words"),
-    ("Few importance words", "importance_per1k", lambda v: v <= 6, "<= 6 per 1,000 words"),
-    ("Few connector openers", "connector_open_per100", lambda v: v <= 10, "<= 10 per 100 sentences"),
-    ("Few lists of three", "triplets_per1k", lambda v: v <= 8, "<= 8 per 1,000 words"),
-    ("Uneven paragraph lengths", "para_len_cv", lambda v: v >= 0.25, ">= 0.25 (SD / mean), 3+ paragraphs"),
-    ("No formula conclusion", "formula_conclusion", lambda v: v is False, "last paragraph does not open with In conclusion, Overall, etc."),
-    # Perplexity / burstiness checks (detector-aligned)
-    ("Perplexity burstiness", "ppl_cv", lambda v: v >= 0.15, ">= 0.15 (perplexity CV across sentences)"),
-    ("Perplexity in range", "ppl_mean", lambda v: 20 <= v <= 80, "20-80 (mean perplexity, not too low/high)"),
+    (c["name"], c["key"], _make_test(c["op"], c.get("value")), c["target"])
+    for c in CFG.get("checks", [])
 ]
-MIN_WORDS = 150
-PASS_AT = 0.6  # share of applicable checks that must pass
-ACADEMIC_SKIP = {"avg_word_len", "nominalizations_per1k", "connector_open_per100"}
-ACADEMIC_OVERRIDE = {"short_sent_pct": (lambda v: v >= 2.0, ">= 2% of sentences at 8 words or fewer")}
+MIN_WORDS = CFG.get("min_words", 150)
+PASS_AT = CFG.get("pass_at", 0.6)  # share of applicable checks that must pass
+ACADEMIC_SKIP = set(CFG.get("academic_skip", []))
+ACADEMIC_OVERRIDE = {
+    k: (_make_test(v["op"], v.get("value")), v["target"])
+    for k, v in CFG.get("academic_override", {}).items()
+}
 
 
 def evaluate(text, genre="essay"):

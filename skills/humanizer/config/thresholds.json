@@ -1,0 +1,31 @@
+{
+  "min_words": 150,
+  "pass_at": 0.6,
+  "abbrev": ["Mr", "Mrs", "Ms", "Dr", "Prof", "Sr", "Jr", "St", "vs", "etc", "e.g", "i.e", "U.S", "No", "Inc", "Ltd"],
+  "importance": ["important", "importance", "crucial", "essential", "significant", "significance", "vital", "beneficial", "valuable", "foster", "fosters", "fostering", "enhance", "enhances", "enhancing"],
+  "connectors": ["additionally", "moreover", "furthermore", "in conclusion", "overall", "ultimately", "in summary", "to conclude", "in addition", "consequently", "thus", "therefore"],
+  "formula_end_openers": ["in conclusion", "to conclude", "in summary", "to sum up", "overall", "ultimately", "in the end", "all in all"],
+  "academic_skip": ["avg_word_len", "nominalizations_per1k", "connector_open_per100"],
+  "academic_override": {
+    "short_sent_pct": {"op": ">=", "value": 2.0, "target": ">= 2% of sentences at 8 words or fewer"}
+  },
+  "checks": [
+    {"name": "Sentence length varies", "key": "sent_len_cv", "op": ">=", "value": 0.33, "target": ">= 0.33 (SD / mean)"},
+    {"name": "Some very short sentences", "key": "short_sent_pct", "op": ">=", "value": 3.0, "target": ">= 3% of sentences at 8 words or fewer"},
+    {"name": "Some long sentences", "key": "long_sent_pct", "op": ">=", "value": 7.0, "target": ">= 7% of sentences at 30 words or more"},
+    {"name": "Plain words", "key": "avg_word_len", "op": "<=", "value": 5.5, "target": "<= 5.5 letters per word"},
+    {"name": "Few abstract nouns", "key": "nominalizations_per1k", "op": "<=", "value": 55, "target": "<= 55 per 1,000 words"},
+    {"name": "Few importance words", "key": "importance_per1k", "op": "<=", "value": 6, "target": "<= 6 per 1,000 words"},
+    {"name": "Few connector openers", "key": "connector_open_per100", "op": "<=", "value": 10, "target": "<= 10 per 100 sentences"},
+    {"name": "Few lists of three", "key": "triplets_per1k", "op": "<=", "value": 8, "target": "<= 8 per 1,000 words"},
+    {"name": "Uneven paragraph lengths", "key": "para_len_cv", "op": ">=", "value": 0.25, "target": ">= 0.25 (SD / mean), 3+ paragraphs"},
+    {"name": "No formula conclusion", "key": "formula_conclusion", "op": "is_false", "value": null, "target": "last paragraph does not open with In conclusion, Overall, etc."},
+    {"name": "Perplexity burstiness", "key": "ppl_cv", "op": ">=", "value": 0.15, "target": ">= 0.15 (heuristic perplexity CV across sentences)"},
+    {"name": "Perplexity in range", "key": "ppl_mean", "op": "range", "value": [20, 80], "target": "20-80 (mean heuristic perplexity, not too low/high)"}
+  ],
+  "heuristic_perplexity": {
+    "note": "Word-list heuristic, NOT model perplexity. Kept only as a burstiness shape signal; never present it as detector perplexity.",
+    "very_common": ["the", "be", "to", "of", "and", "a", "in", "that", "have", "i", "it", "for", "not", "on", "with", "he", "as", "you", "do", "at", "this", "but", "his", "by", "from", "they", "we", "say", "her", "she", "or", "an", "will", "my", "one", "all", "would", "there", "their", "what", "so", "up", "out", "if", "about", "who", "get", "which", "go", "me", "is", "was", "are", "been", "has", "had", "were", "am", "being"],
+    "common": ["when", "make", "can", "like", "time", "no", "just", "him", "know", "take", "people", "into", "year", "your", "good", "some", "could", "them", "see", "other", "than", "then", "now", "look", "only", "come", "its", "over", "think", "also", "back", "after", "use", "two", "how", "our", "work", "first", "well", "way", "even", "new", "want", "because", "any", "these", "give", "day", "most", "us", "said", "say", "says", "see", "saw", "seen", "think", "thought", "know", "knew", "known"]
+  }
+}

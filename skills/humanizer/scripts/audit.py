@@ -14,10 +14,22 @@ Exit code is 1 if anything was flagged, 0 if clean. This only catches surface
 patterns. Generic filler, vague authorities and fake analysis still need a
 human read.
 """
+import json
 import re
 import sys
+from pathlib import Path
 
-HARD_WORDS = [
+def _load_vocab():
+    p = Path(__file__).resolve().parent.parent / "config" / "vocab.json"
+    try:
+        return json.loads(p.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+
+_VOCAB = _load_vocab()
+
+HARD_WORDS = _VOCAB.get("hard_words", [
+
     "delve", "delves", "delving", "tapestry", "testament", "pivotal", "crucial",
     "intricate", "intricacies", "meticulous", "meticulously", "vibrant",
     "garner", "garnered", "interplay", "foster", "fosters", "fostering",
@@ -25,11 +37,11 @@ HARD_WORDS = [
     "underscore", "underscores", "underscoring", "emphasizing", "enduring",
     "bolstered", "boasts", "nestled", "groundbreaking", "renowned",
     "breathtaking", "indelible", "profound",
-]
-SOFT_WORDS = ["key", "landscape", "highlight", "highlights", "highlighting",
-              "valuable", "rich", "stunning", "seamless", "seamlessly"]
+])
+SOFT_WORDS = _VOCAB.get("soft_words", ["key", "landscape", "highlight", "highlights", "highlighting",
+              "valuable", "rich", "stunning", "seamless", "seamlessly"])
 
-PHRASES = [
+PHRASES = [(p, c) for p, c in _VOCAB.get("phrases", [])] or [
     (r"\bstands? as\b|\bserves? as\b", "avoids plain 'is'"),
     (r"\b(is|are|was) a (testament|reminder)\b", "significance claim"),
     (r"\b(vital|crucial|pivotal|significant|key) (role|moment)\b", "significance claim"),
@@ -63,7 +75,7 @@ PHRASES = [
 EMOJI = re.compile("[\U0001F300-\U0001FAFF\u2600-\u27BF\u2B50\u2B06\u2705\u274C]")
 
 
-ACADEMIC_SKIP = {"trailing -ing commentary", "AI connector", "closing summary"}
+ACADEMIC_SKIP = set(_VOCAB.get("academic_skip_categories", ["trailing -ing commentary", "AI connector", "closing summary"]))
 
 
 def audit(text, genre="essay"):

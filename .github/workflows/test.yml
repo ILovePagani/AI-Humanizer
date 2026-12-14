@@ -1,0 +1,22 @@
+name: tests
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: python -m pytest -q tests
+      - name: website files present and self-contained
+        run: |
+          test -f web/index.html
+          test -f web/app.js
+          test -f web/js/scoring.js
+          test -f web/config/thresholds.json
+          test -f web/config/vocab.json
+          ! grep -R "api_key=" web/app.js

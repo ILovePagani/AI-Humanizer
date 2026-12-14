@@ -1,0 +1,18 @@
+:root { color-scheme: light dark; }
+body { font-family: system-ui, sans-serif; margin: 0 auto; max-width: 52rem; padding: 1rem; line-height: 1.5; }
+header p { margin-top: 0; }
+section { margin: 1.5rem 0; }
+label { display: block; margin: 0.75rem 0 0.25rem; font-weight: 600; }
+textarea, input, select { width: 100%; box-sizing: border-box; padding: 0.5rem; font: inherit; }
+textarea { white-space: pre-wrap; }
+button { font: inherit; padding: 0.5rem 1rem; margin-top: 0.75rem; cursor: pointer; }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+.row { display: flex; gap: 0.5rem; }
+.muted { opacity: 0.8; font-size: 0.9rem; }
+.error { color: #b3261e; min-height: 1.2em; }
+#warnings p { color: #b3261e; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border: 1px solid currentColor; padding: 0.35rem 0.5rem; text-align: left; font-size: 0.9rem; }
+.fail { color: #b3261e; }
+.pass { color: #1b7a43; }
+footer { margin-top: 2rem; font-size: 0.9rem; opacity: 0.85; }
