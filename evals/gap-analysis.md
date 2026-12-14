@@ -235,3 +235,31 @@ evals/
 3. **Measure true detector pass rates** vs. measure.py pass rates
 4. **Implement perplexity/burstiness module** in measure.py
 5. **Iterate humanizer skill** based on detector feedback loop
+
+---
+
+## Phase 6 update (2026-12-14)
+
+Supersedes the paid-API items above for v1: target is a local open detector
+plus a small manual free subset, dated claims only (see
+`.kilo/plans/1797208062172-free-byok-humanizer-website-plan.md` Phase 6).
+
+Implemented: `scripts/local_detector.py` (Binoculars adapter, GPT-2
+sentence-perplexity adapter with a documented ranking proxy) and
+`scripts/detector_experiment.py` (baseline scoring with worst-sentence
+diagnosis, targeted repair from flagged sentences, best-of-N candidates,
+gates-first selection where faithfulness and naturalness veto).
+
+Measured same day with a quantized GPT-2 ONNX adapter (onnxruntime was
+already installed; no torch needed): `evals/phase6/baseline.jsonl` holds
+63 scored texts. The GPT-2 mean-perplexity/CV proxy failed the separation
+check. Raw inputs: median mean perplexity 50.7, median sentence CV 1.76.
+Human control (n=1): mean perplexity 33.3, CV 1.80. The control overlaps
+raw text on CV and sits below the raw perplexity median, opposite the
+proxy's assumption, so this proxy must not drive selection. Per-sentence
+cold scoring (no context) was tried first and discarded: it inflates
+perplexities into the hundreds. `generate` remains blocked on a BYOK key.
+No prompt rule was promoted to rewrite-v2 and the manual subset is still
+undone. Next measurement step is Binoculars (`pip install binoculars`),
+with per-genre human controls if separation still fails. Full runbook in
+`evals/benchmark-v1.md` under "Phase 6 status".

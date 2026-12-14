@@ -10,3 +10,4 @@ research/*.csv
 *.key
 node_modules/
 humanizer.skill
+evals/phase6/models/

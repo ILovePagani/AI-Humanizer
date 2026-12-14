@@ -115,3 +115,104 @@ Make the existing Humanizer sketch actually rewrite text with an LLM, validate i
 - [ ] Website loads from the free subdomain, completes a rewrite with an OpenRouter free model key, shows scores/warnings, and stores nothing server-side (verified: no backend exists to store anything).
 - [ ] JS/Python parity CI passes on all fixtures and eval inputs.
 - [ ] README/LICENSE/CHANGELOG present; no page, doc, or commit in the repo promises detector bypass.
+
+## Phase 6 addendum (2026-12-14): detector-score optimization
+
+Locked decisions for this phase:
+
+1. **Target:** local open detector (Binoculars/Fast-DetectGPT family) inside the offline loop, plus a small dated manual subset on free detector websites. Claims cover only named, dated checks actually run. No undetectable guarantee, no "bypasses all detectors" copy anywhere.
+2. **Where optimization runs:** CLI/eval experiments offline with the owner's key. Website stays at the existing 2-call cap and gains only prompt rules learned from experiments. No detector model in the browser.
+3. **Tradeoff rule:** gates first. Faithfulness pass and naturalness (owner blind/read-aloud, 4/5 average bar on the experiment subset) are vetoes. Among candidates passing all gates, lowest local detector score wins. Filler injection and random synonym swaps stay banned even if they move scores.
+
+Ordered tasks:
+
+1. **Baseline before any tuning.** Run the current pipeline on all 30 `evals/inputs/*` outputs (owner key). Score raw inputs, current humanized outputs, and the human control `tests/fixtures/rebuilt_automation.txt` with (a) measure/audit (existing), (b) each candidate local detector. Pick the local detector that cleanly separates human control from raw AI at feasible CPU cost; pin library/model versions in `scripts/local_detector.py`. If neither separates the controls, stop and report that instead of faking a gate.
+2. **Sentence-level diagnosis.** Extend the chosen local detector run to per-sentence scores for raw vs humanized texts. Record which sentences carry the AI signal (low-variance perplexity runs, generic constructions) in `evals/gap-analysis.md` update. This is the evidence the repair prompt will use; no blind prompt tweaking before this step.
+3. **Detector-informed repair experiment (CLI only).** Candidate generation per text: current rewrite, plus targeted repair prompts that rewrite only the flagged sentences (restructure around the same facts, vary clause structure and word choice, keep every number/name/quote). Also test best-of-N (N=3) full rewrites with varied instruction emphasis. All candidates scored by: faithfulness gate, measure/audit, local detector (whole-text and worst-sentence), owner blind naturalness on a shuffled subset.
+4. **Selection rule implementation.** In the CLI experiment harness only, implement the gates-first selection rule above as a pure function with unit tests (faithfulness fail excludes regardless of detector score; naturalness floor is a manual field in eval records, not automated). Website/CLI production path keeps the existing 2-call loop unchanged until step 5 promotes learned rules.
+5. **Promote learnings into the shared prompt.** Distil only the rules that measurably lowered local detector scores while passing gates into `skills/humanizer/prompts/rewrite-v1.md` (bump to rewrite-v2) and the mirrored website system prompt. Re-run the 30-text eval with the 2-call production loop. Confirm measure/audit/faithfulness do not regress and blind naturalness holds.
+6. **Manual subset benchmark.** Owner manually checks raw vs new humanized output for 6 texts (1 per genre) on free detector website tiers, respecting their terms (no automation). Record detector name, date, score/verdict in `evals/benchmark-v1.md`. Turnitin stays explicitly excluded.
+7. **Publish dated results.** Fill `evals/benchmark-v1.md`: local detector distributions raw vs humanized vs human control, measure/audit deltas, faithfulness failures disclosed, blind naturalness, manual subset table, and caveats (local detector is a proxy, commercial detectors differ and drift). Update README benchmark summary to match only what was actually measured.
+
+Phase 6 validation checklist:
+
+- [ ] Local detector choice justified by control separation data recorded in the benchmark file.
+- [ ] At least the 30-text eval re-run with before/after local detector distributions; improvement claimed only if distributions actually shifted toward the human control.
+- [ ] Every promoted prompt rule traces to an experiment where it lowered detector score without breaking faithfulness or naturalness gates.
+- [ ] Website still completes a real rewrite within 2 calls; parity and pytest suites green.
+- [ ] No copy anywhere promises undetectability; benchmark states dates, detector identities, and exclusions.
+
+## Phase 7 addendum (2026-12-14, later): trusted-tool architecture, adapted to $0 BYOK
+
+Research basis (established tools only: Undetectable.ai, StealthGPT, WriteHuman, Walter Writes AI):
+
+- All four use purpose-built fine-tuned models trained on human writing with detector feedback. Not replicable at $0; our equivalent is a strong BYOK frontier model plus corpus-derived structural rules (existing measure profile).
+- All four do structural rewrites (clause order, sentence rhythm/burstiness, paragraph structure), never synonym spinning. Matches our prompt direction.
+- All four expose strength levels tied to a readability/purpose setting (Undetectable Quality/Balanced/More Human + High School..Doctorate; Walter Simple/Standard/Enhanced + Academic mode; StealthGPT Lite/Standard/Super). Intended workflow: start light, escalate if score stays high.
+- Detector feedback separates leaders: Undetectable's detector layers inform rewriting, WriteHuman Premium generates 3 scored variations and delivers the best, Walter auto-scans after rewriting, StealthGPT ships a built-in detector for verify/retry. Meaning drift is the known failure mode at high strength (independent tests caught Undetectable dropping numbers/citations); our faithfulness gate is the guard.
+- Independent six-detector benchmarks disagree monthly and several benchmark operators are vendors (HumanizerBench is WriteHuman's, HumanizerEval is StealthGPT's). Best mean pass rates run about 70-84% depending on panel/detector; Pangram and Originality.ai 5.0 are hardest; academic essays are the hardest category; no tool reliably clears every detector. Never copy marketing percentages into our claims.
+- Chunking matters: Walter recommends sections under 1,000 words. Our single 3,000-word pass is weaker per section.
+
+Locked decisions for this phase:
+
+1. **Architecture:** best-of-3 candidates selected by existing gates (faithfulness veto, then measure pass rate, then fewest audit flags), exposed as strength levels. Manual flagged-sentence repair mode fed by the owner's own detector runs. This supersedes the Phase 2/6 two-call cap for the website; CLI keeps its current loop plus the same selection logic.
+2. **Free constraint:** $0 operator cost always (static hosting, BYOK). Visitors pay only via their own key, with a $0 path through free models. Hard cap of 5 provider calls per text on the website including empty-reply retries; the UI states the cap before running and shows the exact count used. When the cap is hit, return the best candidate so far instead of spending more.
+3. **Strength levels:** Light = light-edit prompt, 1 candidate. Standard = rewrite-v1 rules plus the length-preservation rule, best-of-3 with varied instruction emphasis (structure, word choice, rhythm). Deep = best-of-3 with aggressive structural rebuild instructions, then one targeted repair pass on the selected candidate using its specific failed measure checks and audit categories. Default is Standard. Empty-reply retries count toward the cap.
+4. **Chunking:** texts over 1,000 words are split at paragraph boundaries into chunks of at most 1,000 words. Multi-chunk texts use single-candidate Light/Standard treatment per chunk (no best-of-3) so the 5-call cap stays meaningful; single-chunk texts get the full strength treatment. Chunk boundaries never split a paragraph.
+5. **Manual flagged-sentence mode:** user can paste sentences their detector flagged (one per line). The tool rewrites only those sentences in place, keeps the rest of the text word-for-word, preserves every number/name/quote, and runs the same gates. This is the manual equivalent of the trusted tools' detector loop; no detector integration is built.
+6. **Success metric:** under 30% AI likelihood on ONE named detector (owner names it in `evals/benchmark-v1.md` before validation runs; detector + version/date recorded per run), texts of 300+ words, at least 10 essays, median and range reported, before/after pairs. No per-text guarantee in any copy. Academic genre is expected to be hardest; report it separately, do not average it away.
+7. **Tradeoff rule (unchanged from Phase 6):** faithfulness and naturalness are vetoes. Detector percentage never overrides a gate. Filler injection and random synonym swaps stay banned. Strength escalation is user-controlled and each level's prompt must say what it changes.
+
+Ordered tasks:
+
+1. **Prompt v2.** Create `skills/humanizer/prompts/rewrite-v2.md` from v1 plus: strength-level instruction blocks (Light/Standard/Deep), chunk-local rewrite rules (each chunk must stand alone, no cross-chunk references invented), and an explicit high-perplexity word-choice rule (prefer the specific, less predictable natural word over the generic first choice; never thesaurus-forced). Keep the no-invention, length 85-115%, and faithfulness rules verbatim. Bump prompt version string in CLI and website.
+2. **Candidate generation + selection (shared logic).** In Python (`scripts/humanize.py`): generate N candidates per strength level, reuse `_score_candidate` tuple ordering generalized gates-first (faithfulness, then measure rate, then audit count), enforce the call cap by counting `client.calls_made` deltas including internal retries. In `web/app.js`: mirror the same generation prompts, selection tuple, and cap counter. Show all candidates? No: deliver the selected one plus its scores; list alternates collapsed with per-candidate scores so the user can see why.
+3. **Strength UI.** Replace the General/Academic-only control with Purpose (General/Academic, existing measure genre) × Strength (Light/Standard/Deep). Show expected call count per combination before running ("Standard on 800 words: 3 calls"). Multi-chunk warning text when over 1,000 words.
+4. **Chunking.** Implement paragraph-boundary splitting in Python and JS (shared rules, parity-tested on fixtures: no chunk over 1,000 words unless a single paragraph exceeds it, chunks rejoined in order). Per-chunk treatment per Locked Decision 4. Faithfulness and measure/audit run on the reassembled full text as well as per chunk.
+5. **Flagged-sentence mode.** Add a mode toggle: "Rewrite flagged sentences only". Inputs: full text + flagged sentences textarea. Matcher tolerant to whitespace/punctuation differences (normalize; unmatched flagged lines are reported, not silently ignored). Output paragraph keeps unflagged sentences verbatim. Gates run on the full reassembled text.
+6. **Manual validation loop with owner.** Owner runs at least 10 essays of 300+ words (mixed genres, academic reported separately): records original vs humanized AI% on the named detector. For any text still at or over 30% AI, owner pastes the detector's flagged sentences into flagged mode and re-tests. Record every round in `evals/benchmark-v1.md` (detector, version if shown, date, model, strength, word count, before/after %). Success for the phase: median under 30% AI across the set with faithfulness failures disclosed and owner naturalness at least 4/5 average. If median misses 30%, tune prompt v2 rules (one change at a time, re-run the same 10 texts) before adding machinery.
+7. **Docs and claims.** Update README benchmark summary only from measured Phase 7 rounds. No under-30% promise in UI copy; the 30% figure appears only as a dated benchmark result with detector named.
+
+Phase 7 validation checklist:
+
+- [ ] Strength levels work in CLI and website with identical selection outcomes on shared fixtures (parity where applicable).
+- [ ] Call cap enforced: no run exceeds 5 provider calls including retries; counter shown matches actual `calls_made`.
+- [ ] Chunking parity tests pass; no chunk splits a paragraph; reassembled output preserves paragraph order.
+- [ ] Flagged mode leaves unflagged sentences byte-identical in tests (whitespace-normalized comparison).
+- [ ] `evals/benchmark-v1.md` holds at least 10 before/after detector pairs (300+ words) with detector named and dated; median and range computed from the recorded numbers, not estimated.
+- [ ] pytest and JS parity suites green; no copy promises a score.
+
+## Phase 8 addendum (2026-12-14, later): Grubby findings, GPTZero-primary tuning, free models only
+
+Grubby.ai research finding: **not open source**. It is a closed commercial SaaS (Next.js/Supabase/Stripe, OpenAI with Azure failover; the lead developer's portfolio describes a proprietary rewrite pipeline). There is no code to reuse, fork, or learn from beyond public descriptions. Its public method is strength levels (Subtle/Natural/Heavy), sentence-level length variation and word swaps, conversational tone, and modes named after the target detector. Independent tests (GPTZero's own review, Originality.ai's review, HumanizerEval Nov 2026) found its output still flagged at or near 100% AI by GPTZero, Originality.ai, Winston AI, and Copyleaks, while passing ZeroGPT, QuillBot, and Writer; one strict five-detector benchmark put its weighted bypass at 10.4%. Its "ChatGPT watermark removal" claim is marketing language with no documented mechanism. Conclusion: no secret technique exists to import. Our Phase 7 architecture (strength levels, best-of-3, flagged repair, faithfulness gate) already covers Grubby's described method. Do not spend implementation time on Grubby clones or "watermark" features.
+
+Measured owner data so far (see `evals/benchmark-v1.md`): QuillBot v7.1.0 scored one 190-word humanized essay at 7% AI, while a second humanized essay scored 100% AI on both GPTZero and Grammarly. Detector choice dominates the result. QuillBot is lenient; GPTZero is the strict, informative signal.
+
+Locked decisions for this phase:
+
+1. **Primary detector: GPTZero** for all tuning measurements. QuillBot is a secondary sanity check only and its percentages are never averaged with GPTZero's. Grammarly results are recorded when available but do not drive tuning.
+2. **Free models only, no exceptions.** No paid model is used for the product or for comparison tests, even once. All results are free-model results and must be labeled as such. Model ceiling is accepted and measured, not assumed away.
+3. **Next scan spend:** flagged-mode loop on the essay that scored 100% on GPTZero, before any new prompt work or model comparison.
+4. **Tradeoff rule unchanged:** faithfulness and naturalness vetoes outrank detector percentages. No filler injection, no random synonym swaps, no hidden characters or whitespace tricks (detectors and Turnitin-class systems flag those, and they break trust in the tool).
+
+Ordered tasks:
+
+1. **Flagged-loop experiment on the known GPTZero failure (owner-run, one rescan).** Owner copies GPTZero's highlighted sentences from the 100%-AI essay, runs flagged mode in the website (full text plus flagged lines), rescans the output on GPTZero, and records: word count, free model used, strength (flagged mode uses Standard prompt plus flagged rules), GPTZero % before and after, and whether unflagged sentences survived per the tool's own preservation check. Record as benchmark round 3.
+2. **Decision gate from task 1.**
+   - If GPTZero drops materially (20 points or more): targeted repair works. Next tune the flagged prompt (sentence-level restructure instructions) and repeat on a fresh essay.
+   - If GPTZero barely moves (under 10 points): sentence-level repair of a full rewrite is not enough against GPTZero's perplexity/burstiness signals. Move to task 4 (prompt v3 structural rules) before more flagged experiments.
+   - Between 10 and 20 points: repeat flagged loop once on a second essay before deciding; single-text results swing widely.
+3. **Free-model comparison (owner-run, 2-3 GPTZero scans).** Same fixed probe essay (300+ words, not used for prompt writing), Deep strength, through 2-3 free OpenRouter models the owner chooses from the current free list. Record GPTZero % per model. Pick the best free model as the documented recommended default in README and as the website's prefilled OpenRouter free suggestion if the owner approves the pick. No paid lanes.
+4. **Prompt v3, evidence-led only.** Change one rule family per round, retest on the fixed probe essay plus one fresh essay, keep the change only if GPTZero improves without breaking faithfulness or the naturalness floor. Candidate rule families, in order: (a) sentence-opener diversity (no repeated subject-first openings across consecutive sentences), (b) paragraph template breaking (vary where the point lands in a paragraph; ban topic-sentence plus three supports plus wrap-up rhythm), (c) clause-structure mixing (subordinate openers, parentheticals, and plain declaratives rotated by content need, not decoration). Each rule lands in `rewrite-v3.md` and the website prompt together, version bumped, with the round recorded in the benchmark.
+5. **Accumulate clean pairs.** Continue owner manual rounds until at least 10 GPTZero rows exist at 300+ words with originals scored, academic reported separately, median and range published. QuillBot rows stay in a separate secondary table.
+6. **Claims discipline.** README and UI copy may cite only recorded GPTZero medians/ranges with date, free-model caveat, and word counts. The 30% bar is reported as met or missed from data, never promised per text.
+
+Phase 8 validation checklist:
+
+- [ ] Benchmark holds the Grubby conclusion (closed source, no reuse) so future sessions do not re-research it.
+- [ ] Round 3 flagged-loop result recorded with before/after GPTZero % on the same essay.
+- [ ] Decision gate outcome recorded with the point movement that triggered it.
+- [ ] Free-model comparison recorded per model; recommended free default named in README matches the winning row.
+- [ ] Any prompt v3 rule traces to a round where it moved GPTZero without breaking faithfulness/naturalness gates; no rule ships on intuition alone.
+- [ ] At least 10 GPTZero before/after rows at 300+ words, or an explicit recorded statement that manual scan quota stopped the set short, with the partial median/range shown.
+- [ ] No paid model was used anywhere in the phase; no copy promises a detector score.

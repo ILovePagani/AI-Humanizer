@@ -163,8 +163,13 @@
     return out;
   }
   function extractNames(t) {
-    const out = new Set(); const re = /\b[A-Z][a-z]+(?:\s+[A-Z][a-z]+)+\b/g; let mm;
-    while ((mm = re.exec(t)) !== null) out.add(norm(mm[0]));
+    const out = new Set(); const re = /\b[A-ZÀ-Þ][a-zà-ÿ]+(?:\s+[A-ZÀ-Þ][a-zà-ÿ]+)+\b/g; let mm;
+    while ((mm = re.exec(t)) !== null) {
+      const before = t.slice(0, mm.index).trimEnd();
+      const atStart = mm.index === 0 || /[.!?\n]$/.test(before);
+      const toks = mm[0].split(/\s+/);
+      out.add(norm(atStart && toks.length > 1 ? toks.slice(1).join(" ") : mm[0]));
+    }
     return out;
   }
   function checkFaithfulness(source, output) {
@@ -187,7 +192,23 @@
     return { ok, missing_numbers: missingNumbers, missing_quotes: missingQuotes, missing_names: missingNames, length_ratio: Math.round(ratio * 1000) / 1000, warnings };
   }
 
-  const api = { setConfig, evaluate, audit, checkFaithfulness, metrics };
+  function splitSentenceTexts(t) {
+    return (t.match(/[^.!?]+[.!?]+["')\]]*|[^.!?]+/g) || []).map(s => s.trim()).filter(s => s.length);
+  }
+  function checkUnflaggedPreserved(source, output, flagged) {
+    const outNorm = norm(output), srcNorm = norm(source);
+    const flaggedNorm = new Set((flagged || []).filter(f => f.trim()).map(f => norm(f)));
+    const unmatched = (flagged || []).filter(f => f.trim() && !srcNorm.includes(norm(f)));
+    const altered = [];
+    for (const s of splitSentenceTexts(source)) {
+      const n = norm(s);
+      if (flaggedNorm.has(n)) continue;
+      if (!outNorm.includes(n)) altered.push(s);
+    }
+    return { ok: altered.length === 0, altered_unflagged: altered.slice(0, 5), unmatched_flagged: unmatched };
+  }
+
+  const api = { setConfig, evaluate, audit, checkFaithfulness, checkUnflaggedPreserved, metrics };
   root.HumanizerScoring = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

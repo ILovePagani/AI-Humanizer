@@ -19,7 +19,7 @@ SKILL_DIR = Path(__file__).parent.parent / "skills" / "humanizer"
 sys.path.insert(0, str(SKILL_DIR / "scripts"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from faithfulness import check_faithfulness  # noqa: E402
+from faithfulness import check_faithfulness, check_unflagged_preserved  # noqa: E402
 
 from measure import evaluate as measure_evaluate, CHECKS, MIN_WORDS, PASS_AT, ACADEMIC_SKIP, ACADEMIC_OVERRIDE
 from audit import audit as audit_text, ACADEMIC_SKIP as AUDIT_ACADEMIC_SKIP
@@ -188,11 +188,40 @@ def apply_language_fixes(text):
 MAX_WORDS = 3000
 
 
-def _load_prompts():
-    p = SKILL_DIR / "prompts" / "rewrite-v1.md"
+PROMPT_VERSION = "rewrite-v2"
+
+
+def _load_prompts(version="rewrite-v2"):
+    """Load a prompt version file: main system text plus named strength blocks."""
+    p = SKILL_DIR / "prompts" / f"{version}.md"
+    if not p.exists():
+        p = SKILL_DIR / "prompts" / "rewrite-v2.md"
     raw = p.read_text(encoding="utf-8")
-    system = raw.split("System prompt:", 1)[1].split("User message format:", 1)[0].strip()
-    return system
+    after_system = raw.split("System prompt:", 1)[1]
+    main = after_system.split("User message format:", 1)[0].strip()
+    strengths = {}
+    for name in ("Light", "Standard", "Deep"):
+        marker = f"{name}: "
+        start = after_system.find(marker)
+        if start >= 0:
+            start += len(marker)
+            end = after_system.find("\n", start)
+            strengths[name.lower()] = after_system[start:end if end >= 0 else len(after_system)].strip()
+    return {"main": main, "strengths": strengths, "version": version}
+
+
+def _system_for(strength, chunked=False, version="rewrite-v2"):
+    prompts = _load_prompts(version=version)
+    parts = [prompts["main"]]
+    block = prompts["strengths"].get(strength)
+    if block:
+        parts.append(block)
+    if chunked:
+        parts.append(
+            "Chunk rules: rewrite only the chunk in front of you. Never refer to other chunks, "
+            "never add transitions into or out of the chunk, and never open with \"Continuing\"."
+        )
+    return "\n\n".join(parts)
 
 
 def _score_candidate(source, candidate, genre):
@@ -202,11 +231,11 @@ def _score_candidate(source, candidate, genre):
     rate = passed / len(rows) if rows else 0
     return (1 if faith["ok"] else 0, rate, -len(hits)), {
         "metrics": m, "passed": passed, "of": len(rows), "verdict": verdict,
-        "audit_flags": hits, "faithfulness": faith,
+        "audit_flags": hits, "faithfulness": faith, "checks": rows,
     }
 
 
-def humanize_llm(text, genre="essay", client=None):
+def humanize_llm(text, genre="essay", client=None, prompt_version="rewrite-v2"):
     """LLM rewrite with at most one repair call. Returns result dict.
 
     client: an LLMClient (or any object with .rewrite(system, user) -> str
@@ -218,9 +247,10 @@ def humanize_llm(text, genre="essay", client=None):
     words = len(WORD.findall(text))
     if words > MAX_WORDS:
         raise ValueError(f"text is {words} words; v1 limit is {MAX_WORDS}. Split it by section and run each part.")
-    system = _load_prompts()
+    system = _system_for("standard", version=prompt_version)
     focus = "academic" if genre in ("academic", "exam") else "general"
     user = f"Rewrite the following {focus} text. Output only the rewritten text.\n\n---\n{text}\n---"
+    _calls_start = getattr(client, "calls_made", 0)
     candidate = client.rewrite(system, user)
     score, info = _score_candidate(text, candidate, genre)
     calls = 1
@@ -228,6 +258,9 @@ def humanize_llm(text, genre="essay", client=None):
         failures = []
         if info["verdict"] is False:
             failures.append("human-profile measure checks failing")
+            for (_name, _key, _val, _target, _ok) in info.get("checks", []):
+                if not _ok:
+                    failures.append(f"measure check failed: {_name} is {_val} (target {_target})")
         if info["audit_flags"]:
             cats = sorted({h[1] for h in info["audit_flags"]})
             failures.append("audit flags: " + ", ".join(cats))
@@ -258,12 +291,226 @@ def humanize_llm(text, genre="essay", client=None):
         "of": info["of"],
         "verdict": info["verdict"],
         "audit_flags": [{"line": h[0], "category": h[1], "snippet": h[2]} for h in info["audit_flags"]],
-        "checks": [],
-        "calls_made": calls,
+        "checks": [{"check": r[0], "value": r[2], "target": r[3], "pass": r[4]} for r in info.get("checks", [])],
+        "calls_made": (getattr(client, "calls_made", 0) - _calls_start) or calls,
         "provider": getattr(client, "provider", None),
         "model": getattr(client, "model", None),
-        "prompt_version": "rewrite-v1",
+        "prompt_version": prompt_version,
     }
+
+
+MAX_CALLS = 5
+CHUNK_WORDS = 1000
+_STRUCTURE_SUFFIX = ("\n\nExtra emphasis for this attempt: restructure sentence and paragraph patterns "
+                     "more freely (merge, split, and reorder clauses) while every fact, number, name, and quote survives.")
+_RHYTHM_SUFFIX = ("\n\nExtra emphasis for this attempt: vary sentence lengths widely and choose specific, "
+                  "less predictable natural wording throughout. Still natural, still faithful.")
+
+
+class _CapReached(Exception):
+    pass
+
+
+class _Budget:
+    """Counts real provider calls (including client-internal retries when exposed)."""
+
+    def __init__(self, client, cap=MAX_CALLS):
+        self.client = client
+        self.cap = cap
+        self.local = 0
+        self.start = self._count()
+
+    def _count(self):
+        for attr in ("calls_made", "calls"):
+            v = getattr(self.client, attr, None)
+            if isinstance(v, int):
+                return v
+        return 0
+
+    def used(self):
+        return max(self.local, self._count() - self.start)
+
+    def remaining(self):
+        return self.cap - self.used()
+
+    def gen(self, system, user):
+        if self.remaining() <= 0:
+            raise _CapReached()
+        self.local += 1
+        return self.client.rewrite(system, user)
+
+
+def split_chunks(text, max_words=CHUNK_WORDS):
+    """Split at paragraph boundaries; each chunk at most max_words unless one
+    paragraph alone exceeds it. Paragraph order preserved."""
+    paras = [p.strip() for p in re.split(r"\n\s*\n", text) if p.strip()]
+    if not paras:
+        return [text]
+    chunks, cur = [], []
+    cur_words = 0
+    for p in paras:
+        w = len(WORD.findall(p))
+        if cur and cur_words + w > max_words:
+            chunks.append("\n\n".join(cur))
+            cur, cur_words = [p], w
+        else:
+            cur.append(p)
+            cur_words += w
+    if cur:
+        chunks.append("\n\n".join(cur))
+    return chunks
+
+
+def _failures_for(info):
+    failures = []
+    if info.get("verdict") is False:
+        failures.append("human-profile measure checks failing")
+        for (_name, _key, _val, _target, _ok) in info.get("checks", []):
+            if not _ok:
+                failures.append(f"measure check failed: {_name} is {_val} (target {_target})")
+    if info.get("audit_flags"):
+        cats = sorted({h[1] for h in info["audit_flags"]})
+        failures.append("audit flags: " + ", ".join(cats))
+    faith = info.get("faithfulness") or {}
+    if not faith.get("ok"):
+        failures.append("faithfulness broken: " + "; ".join(faith.get("warnings", [])))
+    return failures
+
+
+def _record(source, candidate_text, genre, flagged=None):
+    score, info = _score_candidate(source, candidate_text, genre)
+    if flagged is not None:
+        pres = check_unflagged_preserved(source, candidate_text, flagged)
+        info["unflagged_preservation"] = pres
+        if not pres["ok"]:
+            score = (0, score[1], score[2])
+            faith = dict(info["faithfulness"])
+            faith["ok"] = False
+            faith["warnings"] = list(faith.get("warnings", [])) + [
+                f"{len(pres['altered_unflagged'])} unflagged sentence(s) were altered"
+            ]
+            info["faithfulness"] = faith
+    return {"text": candidate_text, "score": score, "info": info}
+
+
+def _payload_from_record(source, record, genre, budget, warnings, strength, chunks_n, all_records=None, prompt_version="rewrite-v2"):
+    info = record["info"]
+    faith = info["faithfulness"]
+    out_warnings = list(warnings)
+    if not faith["ok"]:
+        out_warnings.append("Faithfulness check failed: " + "; ".join(faith.get("warnings", [])))
+    return {
+        "text": record["text"],
+        "warnings": out_warnings,
+        "faithfulness": faith,
+        "unflagged_preservation": info.get("unflagged_preservation"),
+        "metrics": info["metrics"],
+        "passed": info["passed"],
+        "of": info["of"],
+        "verdict": info["verdict"],
+        "audit_flags": [{"line": h[0], "category": h[1], "snippet": h[2]} for h in info["audit_flags"]],
+        "checks": [{"check": r[0], "value": r[2], "target": r[3], "pass": r[4]} for r in info.get("checks", [])],
+        "calls_made": budget.used(),
+        "provider": getattr(budget.client, "provider", None),
+        "model": getattr(budget.client, "model", None),
+        "prompt_version": prompt_version,
+        "strength": strength,
+        "chunks": chunks_n,
+        "candidates": [
+            {"text": r["text"], "faithfulness_ok": r["info"]["faithfulness"]["ok"],
+             "passed": r["info"]["passed"], "of": r["info"]["of"],
+             "audit_flags": len(r["info"]["audit_flags"])}
+            for r in (all_records or [record])
+        ],
+    }
+
+
+def humanize_strength(text, genre="essay", client=None, strength="standard", flagged=None, max_calls=MAX_CALLS, prompt_version="rewrite-v2"):
+    """Strength levels + best-of-3 selection + chunking + flagged mode.
+
+    Hard cap of max_calls provider calls (including client-internal retries
+    when the client exposes a counter). Gates-first selection: faithfulness,
+    then measure pass rate, then fewest audit flags.
+    """
+    if client is None:
+        raise ValueError("humanize_strength requires a client with .rewrite(system, user)")
+    if strength not in ("light", "standard", "deep"):
+        raise ValueError(f"unknown strength {strength!r}")
+    words = len(WORD.findall(text))
+    if words > MAX_WORDS:
+        raise ValueError(f"text is {words} words; v1 limit is {MAX_WORDS}. Split it by section and run each part.")
+    budget = _Budget(client, cap=max_calls)
+    warnings = []
+    focus = "academic" if genre in ("academic", "exam") else "general"
+    user_for = lambda chunk: f"Rewrite the following {focus} text. Output only the rewritten text.\n\n---\n{chunk}\n---"  # noqa: E731
+
+    if flagged is not None:
+        flagged = [f.strip() for f in flagged if f.strip()]
+        system = _system_for("standard", version=prompt_version) + (
+            "\n\nFlagged-sentence mode: rewrite only the listed flagged sentences, in place. "
+            "Keep every other sentence word-for-word unchanged, in the same order. Output only the full text."
+        )
+        listing = "\n".join(f"- {f}" for f in flagged)
+        user = (f"Rewrite only these flagged sentences in the {focus} text below, in place. "
+                f"Keep all other sentences word-for-word unchanged. Output only the full rewritten text.\n\n"
+                f"FLAGGED SENTENCES:\n{listing}\n\nTEXT:\n---\n{text}\n---")
+        record = _record(text, budget.gen(system, user), genre, flagged=flagged)
+        pres = record["info"].get("unflagged_preservation", {})
+        if pres.get("unmatched_flagged"):
+            warnings.append(f"{len(pres['unmatched_flagged'])} flagged line(s) did not match any sentence in the text")
+        return _payload_from_record(text, record, genre, budget, warnings, strength, 1, [record], prompt_version=prompt_version)
+
+    chunks = split_chunks(text) if words > CHUNK_WORDS else [text]
+    chunked = len(chunks) > 1
+    outputs, records_all = [], []
+    for chunk in chunks:
+        if budget.remaining() <= 0:
+            outputs.append(chunk)
+            warnings.append("call cap reached; remaining text was left unrewritten")
+            continue
+        system_base = _system_for(strength, chunked=chunked, version=prompt_version)
+        if chunked or words < 150 or strength == "light":
+            variants = [system_base]
+        elif strength == "deep":
+            variants = [system_base, system_base + _STRUCTURE_SUFFIX, system_base + _RHYTHM_SUFFIX]
+        else:
+            variants = [system_base, system_base + _STRUCTURE_SUFFIX, system_base + _RHYTHM_SUFFIX]
+        records = []
+        for variant in variants:
+            if budget.remaining() <= 0:
+                break
+            try:
+                cand = budget.gen(variant, user_for(chunk))
+            except _CapReached:
+                break
+            records.append(_record(chunk, cand, genre))
+        if not records:
+            outputs.append(chunk)
+            warnings.append("call cap reached; a chunk was left unrewritten")
+            continue
+        best = max(records, key=lambda r: r["score"])
+        if not chunked and strength == "deep" and budget.remaining() > 0:
+            info = best["info"]
+            if info["verdict"] is not True or info["audit_flags"] or not info["faithfulness"]["ok"]:
+                failures = _failures_for(info)
+                repair_user = (
+                    "Your rewrite failed these checks: " + "; ".join(failures) + "\n\n"
+                    "Rewrite again from the ORIGINAL text below, fixing the listed checks while "
+                    "preserving every number, name, and quoted span. Output only the rewritten text.\n\n---\n" + chunk + "\n---"
+                )
+                try:
+                    repaired = _record(chunk, budget.gen(system_base, repair_user), genre)
+                    records.append(repaired)
+                    if repaired["score"] > best["score"]:
+                        best = repaired
+                except _CapReached:
+                    pass
+        records_all.extend(records)
+        outputs.append(best["text"])
+    result = "\n\n".join(outputs)
+    final = _record(text, result, genre)
+    return _payload_from_record(text, final, genre, budget, warnings, strength, len(chunks),
+                                records_all if not chunked else [final], prompt_version=prompt_version)
 
 
 def humanize(text, genre="essay", intensity="standard", client=None):
@@ -308,6 +555,12 @@ def main():
     parser.add_argument("--model", default=None, help="Model id for the provider (provider default if omitted)")
     parser.add_argument("--light-fallback", action="store_true",
                         help="Allow light-edit fallback when no provider key is configured")
+    parser.add_argument("--strength", choices=["light", "standard", "deep"], default=None,
+                        help="Strength level: light (1 candidate), standard/deep (best-of-3, cap 5 calls)")
+    parser.add_argument("--flagged", default=None,
+                        help="File with flagged sentences, one per line; rewrite only those in place")
+    parser.add_argument("--prompt-version", choices=["rewrite-v2", "rewrite-v3"], default="rewrite-v2",
+                        help="Prompt version (v3 is experimental draft, CLI only)")
     args = parser.parse_args()
 
     if args.input == "-":
@@ -318,7 +571,7 @@ def main():
     words = len(WORD.findall(text))
     result = None
     extra = {}
-    if args.provider != "none" and words >= 150 and args.intensity != "light":
+    if args.provider != "none" and (words >= 150 or args.flagged) and args.intensity != "light":
         from llm_client import LLMClient, LLMError, ENV_KEYS
         provider = args.provider
         if provider is None:
@@ -329,7 +582,13 @@ def main():
         if provider is not None:
             try:
                 client = LLMClient(provider, model=args.model, api_key=os.environ.get(ENV_KEYS[provider]))
-                payload = humanize_llm(text, args.genre, client)
+                if args.flagged:
+                    flagged_lines = Path(args.flagged).read_text(encoding="utf-8").splitlines()
+                    payload = humanize_strength(text, args.genre, client, strength="standard", flagged=flagged_lines, prompt_version=args.prompt_version)
+                elif args.strength:
+                    payload = humanize_strength(text, args.genre, client, strength=args.strength, prompt_version=args.prompt_version)
+                else:
+                    payload = humanize_llm(text, args.genre, client, prompt_version=args.prompt_version)
                 result = payload["text"]
                 extra = payload
             except (LLMError, ValueError) as e:
@@ -363,9 +622,14 @@ def main():
             "audit_flags": [{"line": h[0], "category": h[1], "snippet": h[2]} for h in hits],
             "faithfulness": check_faithfulness(text, result),
         }
-        for k in ("provider", "model", "calls_made", "prompt_version", "warnings"):
+        for k in ("provider", "model", "calls_made", "prompt_version", "warnings", "strength", "chunks", "unflagged_preservation"):
             if k in extra:
                 out[k] = extra[k]
+        if "candidates" in extra:
+            out["candidates"] = [
+                {"faithfulness_ok": c.get("faithfulness_ok"), "passed": c.get("passed"),
+                 "of": c.get("of"), "audit_flags": c.get("audit_flags")} for c in extra["candidates"]
+            ]
         print(json.dumps(out, indent=2, ensure_ascii=False))
     else:
         if extra.get("warnings"):

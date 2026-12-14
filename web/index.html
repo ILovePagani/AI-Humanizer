@@ -22,13 +22,29 @@
       <option value="essay">General</option>
       <option value="academic">Academic</option>
     </select>
+    <label for="strength">Strength</label>
+    <select id="strength">
+      <option value="light">Light (1 call, surface fixes only)</option>
+      <option value="standard" selected>Standard (best of 3 rewrites)</option>
+      <option value="deep">Deep (best of 3 aggressive rewrites plus repair)</option>
+    </select>
+    <label for="modeselect">Rewrite mode</label>
+    <select id="modeselect">
+      <option value="full" selected>Full text</option>
+      <option value="flagged">Flagged sentences only (from your detector)</option>
+    </select>
+    <div id="flaggedWrap" hidden>
+      <label for="flagged">Flagged sentences, one per line</label>
+      <textarea id="flagged" rows="5" placeholder="Paste each flagged sentence on its own line. Only these sentences get rewritten; everything else stays word-for-word."></textarea>
+    </div>
     <textarea id="input" rows="12" placeholder="Paste up to 3,000 words here."></textarea>
     <p id="wordcount" class="muted">0 words</p>
+    <p id="expectedcalls" class="muted"></p>
   </section>
 
   <section aria-labelledby="key-h">
     <h2 id="key-h">Your API key (bring your own)</h2>
-    <p class="muted">This site has no server and no accounts. Your key is stored only in this browser and your text is sent only to the provider you pick below. Up to 2 API calls per text (rewrite, plus one repair if checks fail), charged to your key. On a shared computer, forget your key when you are done.</p>
+    <p class="muted">This site has no server and no accounts. Your key is stored only in this browser and your text is sent only to the provider you pick below. Calls per text depend on strength and length: Light 1, Standard up to 3 candidates, Deep up to 4, with a hard cap of 5 calls including automatic retries when a reasoning model returns an empty first reply. Charged to your key; the exact count used is shown with your results. Texts over 1,000 words are rewritten section by section. On a shared computer, forget your key when you are done.</p>
     <label for="provider">Provider</label>
     <select id="provider">
       <option value="openrouter">OpenRouter (free models available)</option>
@@ -53,6 +69,7 @@
       <button id="download" type="button">Download .txt</button>
     </div>
     <textarea id="output" rows="12" readonly></textarea>
+    <div id="alternates"></div>
     <div id="warnings"></div>
     <h3>Scores</h3>
     <p class="muted">These scores compare structure against a profile from real human writing. They are a writing check, not a detector pass guarantee. No detector is promised.</p>

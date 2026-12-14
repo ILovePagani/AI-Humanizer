@@ -9,7 +9,7 @@ import re
 
 NUMBER_RE = re.compile(r"\d[\d,]*(?:\.\d+)?\s*(?:%|percent)?", re.I)
 QUOTE_RE = re.compile(r"“([^”]{3,})”|\"([^\"]{3,})\"")
-NAME_RE = re.compile(r"\b[A-Z][a-z]+(?:\s+[A-Z][a-z]+)+\b")
+NAME_RE = re.compile(r"\b[A-ZÀ-Þ][a-zà-ÿ]+(?:\s+[A-ZÀ-Þ][a-zà-ÿ]+)+\b")
 WORD_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9'’\-]*")
 
 
@@ -35,18 +35,51 @@ def extract_quotes(text):
 
 
 def extract_names(text):
-    # Multi-word capitalized sequences, excluding sentence-initial words that
-    # are just the first word of a sentence (heuristic: preceded by .!? or start).
+    # Multi-word capitalized sequences. At a sentence start the first token is
+    # often just the capitalized opener word ("As Jane...", "Through Jane..."),
+    # which produced phantom names like "as jane". In that case check only the
+    # tail ("Jane"). Mid-sentence sequences are checked in full.
     names = set()
     for m in NAME_RE.finditer(text):
         start = m.start()
         before = text[:start].rstrip()
-        if start == 0 or before.endswith((".", "!", "?")):
-            # Still keep it if the second word is capitalized and not a common opener;
-            # multiword sequences at sentence start are usually names.
-            pass
-        names.add(_norm(m.group(0)))
+        at_start = start == 0 or before.endswith((".", "!", "?", "\n"))
+        tokens = m.group(0).split()
+        if at_start and len(tokens) > 1:
+            names.add(_norm(" ".join(tokens[1:])))
+        else:
+            names.add(_norm(m.group(0)))
     return names
+
+
+SENT_SPLIT_RE = re.compile(r"[^.!?]+[.!?]+[\"')\]]*|[^.!?]+")
+
+
+def split_sentence_texts(text):
+    return [s.strip() for s in SENT_SPLIT_RE.findall(text) if s.strip()]
+
+
+def check_unflagged_preserved(source, output, flagged):
+    """Flagged-sentence mode gate: unflagged source sentences must survive
+    verbatim (whitespace/case normalized). Also reports flagged lines that
+    do not match any source sentence, which the caller must surface.
+    """
+    out_norm = _norm(output)
+    src_norm = _norm(source)
+    flagged_norm = {_norm(f) for f in flagged if f.strip()}
+    unmatched = [f for f in flagged if f.strip() and _norm(f) not in src_norm]
+    altered = []
+    for s in split_sentence_texts(source):
+        n = _norm(s)
+        if n in flagged_norm:
+            continue
+        if n not in out_norm:
+            altered.append(s)
+    return {
+        "ok": not altered,
+        "altered_unflagged": altered[:5],
+        "unmatched_flagged": unmatched,
+    }
 
 
 def check_faithfulness(source, output):

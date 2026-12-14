@@ -57,7 +57,7 @@ class LLMClient:
         self.transport = transport or _urllib_transport
         self.calls_made = 0
 
-    def rewrite(self, system, user, max_tokens=4096, temperature=0.5):
+    def _rewrite_once(self, system, user, max_tokens=4096, temperature=0.5):
         if not self.api_key:
             raise LLMError(
                 f"no API key for {self.provider}: set {ENV_KEYS[self.provider]} "
@@ -96,6 +96,8 @@ class LLMClient:
             if self.provider == "anthropic":
                 parts = [b.get("text", "") for b in data.get("content", []) if b.get("type") == "text"]
                 text = "".join(parts).strip()
+                if not text and data.get("stop_reason"):
+                    detail = f" (finish_reason={data['stop_reason']})"
             else:
                 choice = data["choices"][0]
                 msg = choice.get("message") or {}
@@ -116,8 +118,25 @@ class LLMClient:
                     detail = (" (" + "; ".join(bits) + ")") if bits else ""
         except (KeyError, IndexError, TypeError) as e:
             raise LLMError(f"unexpected provider response shape: {str(data)[:300]}") from e
-        if not text:
-            raise LLMError(
-                f"provider returned empty text{detail}. Try another model, ideally a non-reasoning chat model."
+        return text, detail
+
+    def rewrite(self, system, user, max_tokens=4096, temperature=0.5):
+        """Rewrite with one automatic retry when a reasoning model spends the
+        token budget on reasoning and returns no final text. The retry doubles
+        max_tokens (capped). calls_made counts every provider call honestly.
+        """
+        cap = 8192 if self.provider == "anthropic" else 16384
+        budget = min(max_tokens, cap)
+        text, detail = self._rewrite_once(system, user, max_tokens=budget, temperature=temperature)
+        if text:
+            return text
+        retryable = "finish_reason=length" in detail or "reasoning" in detail
+        if retryable and budget < cap:
+            text, detail = self._rewrite_once(
+                system, user, max_tokens=min(cap, budget * 2), temperature=temperature
             )
-        return text
+            if text:
+                return text
+        raise LLMError(
+            f"provider returned empty text{detail}. Try another model, ideally a non-reasoning chat model."
+        )

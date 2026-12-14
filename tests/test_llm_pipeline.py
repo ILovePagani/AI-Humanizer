@@ -16,8 +16,10 @@ class FakeClient:
     def __init__(self, outputs):
         self.outputs = list(outputs)
         self.calls = 0
+        self.users = []
     def rewrite(self, system, user):
         self.calls += 1
+        self.users.append(user)
         return self.outputs.pop(0)
 
 
@@ -55,6 +57,16 @@ def test_llm_pipeline_repairs_at_most_once_and_prefers_faithful():
     assert c.calls == 2
     assert res["calls_made"] == 2
     assert "2024" in res["text"]
+
+
+def test_repair_prompt_names_failed_measure_checks():
+    # First candidate fails the human profile outright (known AI-style fixture).
+    bad = (ROOT / "tests" / "fixtures" / "gatsby.txt").read_text(encoding="utf-8")
+    c = FakeClient([bad, LONG])
+    hz.humanize_llm(LONG, "essay", c)
+    repair_users = [u for u in c.users if "failed these checks" in u]
+    assert repair_users, "expected a repair call"
+    assert "measure check failed:" in repair_users[0]
 
 
 def test_word_limit_enforced():
@@ -112,6 +124,98 @@ def test_llm_client_empty_content_reports_reason():
         assert "empty text" in str(e)
         assert "finish_reason=length" in str(e)
         assert "reasoning" in str(e)
+
+
+def test_llm_client_retries_once_when_reasoning_empties_reply():
+    seen_budgets = []
+    def transport(url, headers, payload):
+        seen_budgets.append(payload["max_tokens"])
+        if len(seen_budgets) == 1:
+            return {"choices": [{"message": {"content": None, "reasoning": "thinking"}, "finish_reason": "length"}]}
+        return {"choices": [{"message": {"content": "final text"}, "finish_reason": "stop"}]}
+    c = LLMClient("openrouter", api_key="k", transport=transport)
+    assert c.rewrite("s", "u", max_tokens=2048) == "final text"
+    assert seen_budgets == [2048, 4096]
+    assert c.calls_made == 2
+
+
+def test_faithfulness_no_phantom_names_from_sentence_openers():
+    src = "As Jane Austen wrote, the house stayed quiet. Through Jane's letters, the story spreads."
+    out = "Jane Austen wrote that the house stayed quiet. Jane's letters spread the story."
+    r = faithfulness.check_faithfulness(src, out)
+    assert r["missing_names"] == []
+
+
+def test_faithfulness_unicode_name_not_truncated():
+    src = "The essay by Charlotte Brontë changed the ending."
+    out_ok = "Charlotte Brontë changed the ending in her essay."
+    assert faithfulness.check_faithfulness(src, out_ok)["missing_names"] == []
+    out_bad = "The essay changed the ending."
+    assert faithfulness.check_faithfulness(src, out_bad)["missing_names"] == ["charlotte brontë"]
+
+
+def test_split_chunks_respects_limit_and_paragraph_order():
+    p1 = " ".join(["alpha beta gamma delta"] * 100)      # 400 words
+    p2 = " ".join(["epsilon zeta eta theta"] * 100)       # 400 words
+    p3 = " ".join(["iota kappa lambda mu"] * 100)         # 400 words
+    chunks = hz.split_chunks("\n\n".join([p1, p2, p3]), max_words=1000)
+    assert len(chunks) == 2
+    assert chunks[0].startswith("alpha") and "epsilon" in chunks[0]
+    assert chunks[1].startswith("iota")
+    for c in chunks:
+        assert len(hz.WORD.findall(c)) <= 1000
+
+
+def test_strength_standard_best_of_3_selects_faithful():
+    bad = (ROOT / "tests" / "fixtures" / "gatsby.txt").read_text(encoding="utf-8")
+    c = FakeClient([bad, LONG, LONG])
+    payload = hz.humanize_strength(LONG, "essay", c, strength="standard")
+    assert payload["text"] == LONG
+    assert payload["calls_made"] == 3
+    assert payload["strength"] == "standard"
+    assert len(payload["candidates"]) == 3
+
+
+def test_strength_call_cap_enforced():
+    c = FakeClient([LONG] * 10)
+    payload = hz.humanize_strength(LONG, "essay", c, strength="standard", max_calls=2)
+    assert payload["calls_made"] == 2
+    assert c.calls == 2
+
+
+def test_strength_deep_repairs_with_named_failures():
+    bad = (ROOT / "tests" / "fixtures" / "gatsby.txt").read_text(encoding="utf-8")
+    c = FakeClient([bad, bad, bad, LONG])
+    payload = hz.humanize_strength(LONG, "essay", c, strength="deep")
+    assert payload["text"] == LONG
+    assert payload["calls_made"] == 4
+    assert any("measure check failed:" in u for u in c.users)
+
+
+def test_flagged_mode_preserves_unflagged_sentences():
+    src = "The river froze in 2024 near Miller town. This sentence is completely ordinary and plain. Sales rose 17% that winter."
+    flagged = ["This sentence is completely ordinary and plain."]
+    ok_out = "The river froze in 2024 near Miller town. A plainer way to say this same thing. Sales rose 17% that winter."
+    c = FakeClient([ok_out])
+    payload = hz.humanize_strength(src, "essay", c, strength="standard", flagged=flagged)
+    assert payload["unflagged_preservation"]["ok"] is True
+    assert payload["faithfulness"]["ok"] is True
+
+    altered_out = "Completely different opening. A plainer way to say this same thing. Sales rose 17% that winter."
+    c2 = FakeClient([altered_out])
+    payload2 = hz.humanize_strength(src, "essay", c2, strength="standard", flagged=flagged)
+    assert payload2["unflagged_preservation"]["ok"] is False
+    assert payload2["faithfulness"]["ok"] is False
+
+
+def test_prompt_v2_has_strength_blocks_and_locked_rules():
+    raw = (ROOT / "skills" / "humanizer" / "prompts" / "rewrite-v2.md").read_text(encoding="utf-8")
+    assert "Never invent facts" in raw
+    assert "85 to 115" in raw
+    assert "Light:" in raw and "Standard:" in raw and "Deep:" in raw
+    prompts = hz._load_prompts()
+    assert prompts["version"] == "rewrite-v2"
+    assert set(prompts["strengths"]) == {"light", "standard", "deep"}
 
 
 def test_prompt_file_locks_no_invention():
