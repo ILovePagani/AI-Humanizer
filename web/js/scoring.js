@@ -5,6 +5,9 @@
   "use strict";
   let CFG = null, VOCAB = null;
   function setConfig(cfg, vocab) { CFG = cfg; VOCAB = vocab; }
+  function requireConfig() {
+    if (!CFG || !VOCAB) throw new Error("Scoring config has not loaded yet. Wait a moment and try again.");
+  }
 
   const WORD_RE = /[A-Za-z0-9][A-Za-z0-9'\u2019-]*/g;
   function wordsOf(s) { return s.match(WORD_RE) || []; }
@@ -95,6 +98,7 @@
   }
 
   function evaluate(text, genre) {
+    requireConfig();
     genre = genre || "essay";
     const m = metrics(text);
     const rows = [];
@@ -113,6 +117,7 @@
   }
 
   function audit(text, genre) {
+    requireConfig();
     genre = genre || "essay";
     const hits = [];
     const hard = new RegExp("\\b(" + VOCAB.hard_words.join("|") + ")\\b", "gi");
@@ -163,6 +168,7 @@
     return out;
   }
   function checkFaithfulness(source, output) {
+    requireConfig();
     const sw = wordsOf(source).length, ow = wordsOf(output).length;
     const ratio = sw ? ow / sw : 0;
     const diff = (a, b) => [...a].filter(x => !b.has(x)).sort();

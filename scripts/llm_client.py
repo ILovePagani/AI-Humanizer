@@ -91,14 +91,33 @@ class LLMClient:
             }
         self.calls_made += 1
         data = self.transport(url, headers, payload)
+        detail = ""
         try:
             if self.provider == "anthropic":
                 parts = [b.get("text", "") for b in data.get("content", []) if b.get("type") == "text"]
                 text = "".join(parts).strip()
             else:
-                text = data["choices"][0]["message"]["content"].strip()
+                choice = data["choices"][0]
+                msg = choice.get("message") or {}
+                content = msg.get("content")
+                if isinstance(content, list):  # some providers return content parts
+                    content = "".join(
+                        p.get("text", "") if isinstance(p, dict) else str(p) for p in content
+                    )
+                text = (content or "").strip() if isinstance(content, str) else ""
+                if not text:
+                    bits = []
+                    if choice.get("finish_reason"):
+                        bits.append(f"finish_reason={choice['finish_reason']}")
+                    if msg.get("reasoning"):
+                        bits.append("model returned reasoning but no final text (reasoning model spent the token budget)")
+                    if msg.get("refusal"):
+                        bits.append(f"refusal: {msg['refusal']}")
+                    detail = (" (" + "; ".join(bits) + ")") if bits else ""
         except (KeyError, IndexError, TypeError) as e:
             raise LLMError(f"unexpected provider response shape: {str(data)[:300]}") from e
         if not text:
-            raise LLMError("provider returned empty text")
+            raise LLMError(
+                f"provider returned empty text{detail}. Try another model, ideally a non-reasoning chat model."
+            )
         return text

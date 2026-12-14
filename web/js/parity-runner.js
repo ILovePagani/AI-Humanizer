@@ -7,6 +7,11 @@ const scoring = require("./scoring.js");
 const root = path.join(__dirname, "..", "..");
 const cfg = JSON.parse(fs.readFileSync(path.join(root, "web", "config", "thresholds.json"), "utf8"));
 const vocab = JSON.parse(fs.readFileSync(path.join(root, "web", "config", "vocab.json"), "utf8"));
+const embedded = require("./config-data.js");
+if (JSON.stringify(embedded.thresholds) !== JSON.stringify(cfg) || JSON.stringify(embedded.vocab) !== JSON.stringify(vocab)) {
+  console.error("config-data.js drifted from web/config/*.json; run: python scripts/build_web_config.py");
+  process.exit(1);
+}
 scoring.setConfig(cfg, vocab);
 const genre = process.argv[2] || "essay";
 const out = [];

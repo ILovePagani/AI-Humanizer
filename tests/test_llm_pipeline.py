@@ -5,7 +5,7 @@ sys.path.insert(0, str(ROOT / "skills" / "humanizer" / "scripts"))
 
 import faithfulness  # noqa: E402
 import humanize as hz  # noqa: E402
-from llm_client import LLMClient  # noqa: E402
+from llm_client import LLMClient, LLMError  # noqa: E402
 
 LONG = (" ".join(["The 2024 report by the National Institute covered 12 districts and 8,400 students in detail."] * 20))
 
@@ -92,6 +92,26 @@ def test_llm_client_parses_anthropic_shape():
         return {"content": [{"type": "text", "text": "hello"}]}
     c = LLMClient("anthropic", api_key="k", transport=transport)
     assert c.rewrite("s", "u") == "hello"
+
+
+def test_llm_client_handles_content_parts_array():
+    def transport(url, headers, payload):
+        return {"choices": [{"message": {"content": [{"type": "text", "text": "part one "}, {"type": "text", "text": "part two"}]}, "finish_reason": "stop"}]}
+    c = LLMClient("openrouter", api_key="k", transport=transport)
+    assert c.rewrite("s", "u") == "part one part two"
+
+
+def test_llm_client_empty_content_reports_reason():
+    def transport(url, headers, payload):
+        return {"choices": [{"message": {"content": None, "reasoning": "thinking..."}, "finish_reason": "length"}]}
+    c = LLMClient("openrouter", api_key="k", transport=transport)
+    try:
+        c.rewrite("s", "u")
+        raise AssertionError("expected LLMError")
+    except LLMError as e:
+        assert "empty text" in str(e)
+        assert "finish_reason=length" in str(e)
+        assert "reasoning" in str(e)
 
 
 def test_prompt_file_locks_no_invention():

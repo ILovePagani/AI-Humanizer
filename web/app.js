@@ -24,10 +24,12 @@ How: Under 150 words or already human sounding means light edit only. Otherwise 
 
 function wordCount(t) { return (t.match(/[A-Za-z0-9][A-Za-z0-9'\u2019-]*/g) || []).length; }
 
+let configReady = false;
+let configPromise = null;
 function refresh() {
   const n = wordCount(els.input.value);
   els.wordcount.textContent = n + " words" + (n > MAX_WORDS ? " (over the 3,000 word limit: split by section)" : "");
-  els.run.disabled = !(els.apikey.value.trim() && els.model.value.trim() && els.input.value.trim() && n > 0 && n <= MAX_WORDS);
+  els.run.disabled = !(configReady && els.apikey.value.trim() && els.model.value.trim() && els.input.value.trim() && n > 0 && n <= MAX_WORDS);
 }
 function persist() {
   localStorage.setItem(LS_KEY, els.apikey.value);
@@ -58,10 +60,23 @@ async function callProvider(system, user, maxTokens) {
     throw new Error(provider + " error: " + String(msg).slice(0, 300));
   }
   let text = "";
-  if (provider === "anthropic") text = (data.content || []).filter(b => b.type === "text").map(b => b.text).join("").trim();
-  else text = (((data.choices || [])[0] || {}).message || {}).content || "";
-  text = String(text).trim();
-  if (!text) throw new Error(provider + " returned empty text");
+  if (provider === "anthropic") {
+    text = (data.content || []).filter(b => b.type === "text").map(b => b.text).join("").trim();
+    if (!text) throw new Error(provider + " returned empty text. Try another model.");
+  } else {
+    const choice = (data.choices || [])[0] || {};
+    const msg = choice.message || {};
+    let content = msg.content;
+    if (Array.isArray(content)) content = content.map(p => (p && typeof p === "object") ? (p.text || "") : String(p)).join("");
+    text = String(content || "").trim();
+    if (!text) {
+      const bits = [];
+      if (choice.finish_reason) bits.push("finish_reason=" + choice.finish_reason);
+      if (msg.reasoning) bits.push("model returned reasoning but no final text (reasoning model spent the token budget)");
+      if (msg.refusal) bits.push("refusal: " + msg.refusal);
+      throw new Error(provider + " returned empty text" + (bits.length ? " (" + bits.join("; ") + ")" : "") + ". Try another model, ideally a non-reasoning chat model.");
+    }
+  }
   return text;
 }
 
@@ -89,7 +104,16 @@ function renderScores(scored, calls) {
 function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 
 async function run() {
-  els.error.textContent = ""; els.status.textContent = "Rewriting with " + els.provider.value + " (" + els.model.value.trim() + ")...";
+  els.error.textContent = "";
+  if (!configReady) {
+    try { await configPromise; } catch (e) { /* handled below */ }
+  }
+  if (!configReady) {
+    els.error.textContent = "Scoring config is missing (config-data.js failed to load). Serve the page from the web folder, then hard-refresh (Ctrl+F5). No API call was made.";
+    refresh();
+    return;
+  }
+  els.status.textContent = "Rewriting with " + els.provider.value + " (" + els.model.value.trim() + ")...";
   els.run.disabled = true;
   const source = els.input.value, genre = els.genre.value;
   const n = wordCount(source);
@@ -130,9 +154,16 @@ async function run() {
 }
 
 function init() {
-  fetch("config/thresholds.json").then(r => r.json()).then(cfg =>
-    fetch("config/vocab.json").then(r => r.json()).then(vocab => HumanizerScoring.setConfig(cfg, vocab))
-  ).catch(() => { els.error.textContent = "Could not load scoring config. Reload the page."; });
+  // Config is embedded by scripts/build_web_config.py (web/js/config-data.js),
+  // loaded as a classic script before this one. No fetch: works from http and file pages.
+  if (window.HUMANIZER_CONFIG && window.HumanizerScoring) {
+    HumanizerScoring.setConfig(window.HUMANIZER_CONFIG.thresholds, window.HUMANIZER_CONFIG.vocab);
+    configReady = true;
+    configPromise = Promise.resolve();
+  } else {
+    configPromise = Promise.reject(new Error("embedded config missing"));
+    els.error.textContent = "Could not load scoring config (config-data.js missing). Check that the page is served from the web folder, then hard-refresh (Ctrl+F5).";
+  }
   els.provider.value = localStorage.getItem(LS_PROVIDER) || "openrouter";
   els.model.value = localStorage.getItem(LS_MODEL) || DEFAULTS[els.provider.value];
   els.apikey.value = localStorage.getItem(LS_KEY) || "";
